@@ -114,7 +114,7 @@
     },
     {
       "name": "calamine",
-      "version": "0.38.0",
+      "version": "0.39.0",
       "description": "An Excel/OpenDocument Spreadsheet reader and deserializer in pure Rust",
       "license": "MIT",
       "authors": [
@@ -481,7 +481,7 @@
     },
     {
       "name": "lettre",
-      "version": "0.11.24",
+      "version": "0.11.26",
       "description": "Email client",
       "license": "MIT",
       "authors": [
@@ -639,7 +639,7 @@
     },
     {
       "name": "serde",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "description": "A generic serialization/deserialization framework",
       "license": "MIT OR Apache-2.0",
       "authors": [
@@ -660,12 +660,11 @@
     },
     {
       "name": "serde_json",
-      "version": "1.0.151",
+      "version": "1.0.157",
       "description": "A JSON serialization file format",
       "license": "MIT OR Apache-2.0",
       "authors": [
-        "David Tolnay",
-        "Erick Tryzelaar"
+        "serde-rs"
       ],
       "repository": "https://github.com/serde-rs/json"
     },
