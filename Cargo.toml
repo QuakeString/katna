@@ -57,7 +57,7 @@ futures-rustls = { version = "0.26", default-features = false, features = ["ring
 hayro = "0.7.1"
 # Writes marks into a copy of a PDF (hayro only reads).
 lopdf = { version = "0.45", default-features = false }
-calamine = "0.38"
+calamine = "0.39"
 # Office 97–2003 compound files: Word (.doc) and PowerPoint (.ppt) previews.
 cfb = "0.15"
 quick-xml = "0.41"
@@ -106,7 +106,7 @@ ring = { version = "0.17", default-features = false }
 rustls-platform-verifier = "0.7"
 roxmltree = "0.21"
 serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+serde_json = "1.0.157"
 # Settings keep keys a newer Katna wrote (katna-core config).
 serde_ignored = "0.1"
 smol = "2.0"
@@ -160,7 +160,7 @@ sha2 = "0.10.9"
 getrandom = "0.3"
 # Katna accounts: password hashes and the mail with sign-up and reset codes.
 argon2 = { version = "0.5.3", default-features = false, features = ["std"] }
-lettre = { version = "0.11.23", default-features = false, features = ["builder", "hostname", "pool", "smtp-transport", "tokio1-rustls-tls"] }
+lettre = { version = "0.11.26", default-features = false, features = ["builder", "hostname", "pool", "smtp-transport", "tokio1-rustls-tls"] }
 http-body-util = "0.1.5"
 # Katna Server passing translation requests to LibreTranslate.
 hyper = { version = "1.11", features = ["client", "http1"] }

@@ -5,7 +5,7 @@
 
 Katna stands on the work of these open-source libraries and the people
 who make them. Thank you. This is every crate Katna uses directly; they
-bring in 856 more of their own. Each keeps its own license.
+bring in 857 more of their own. Each keeps its own license.
 
 | Library | By | License | What it does |
 |---|---|---|---|
@@ -20,7 +20,7 @@ bring in 856 more of their own. Each keeps its own license.
 | [base64](https://github.com/marshallpierce/rust-base64) 0.22.1 | Marshall Pierce | MIT OR Apache-2.0 | encodes and decodes base64 as bytes or utf8 |
 | [blake3](https://github.com/BLAKE3-team/BLAKE3) 1.8.7 | Jack O'Connor, Samuel Neves | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception | the BLAKE3 hash function |
 | [blocking](https://github.com/smol-rs/blocking) 1.7.0 | smol-rs | Apache-2.0 OR MIT | A thread pool for isolating blocking I/O in async programs |
-| [calamine](https://github.com/tafia/calamine) 0.38.0 | Johann Tuffe | MIT | An Excel/OpenDocument Spreadsheet reader and deserializer in pure Rust |
+| [calamine](https://github.com/tafia/calamine) 0.39.0 | Johann Tuffe | MIT | An Excel/OpenDocument Spreadsheet reader and deserializer in pure Rust |
 | [cfb](https://github.com/mdsteele/rust-cfb) 0.15.0 | Matthew D. Steele | MIT | Read/write Compound File Binary (structured storage) files |
 | [chrono](https://github.com/chronotope/chrono) 0.4.45 | chronotope | MIT OR Apache-2.0 | Date and time library for Rust |
 | [deadpool-postgres](https://github.com/deadpool-rs/deadpool) 0.14.2 | Michael P. Jung | MIT OR Apache-2.0 | Dead simple async pool for tokio-postgres |
@@ -56,7 +56,7 @@ bring in 856 more of their own. Each keeps its own license.
 | [io-smtp](https://github.com/pimalaya/io-smtp) 0.3.0 | soywod | MIT OR Apache-2.0 | SMTP client library for Rust |
 | [jiff](https://github.com/BurntSushi/jiff) 0.2.37 | Andrew Gallant | Unlicense OR MIT | A date-time library that encourages you to jump into the pit of success. This library is heavily inspired by the Temporal project. |
 | [krilla](https://github.com/LaurenzV/krilla) 0.8.2 | Laurenz Stampfl | MIT OR Apache-2.0 | A high-level crate for creating PDF files. |
-| [lettre](https://github.com/lettre/lettre) 0.11.24 | Alexis Mousset, Paolo Barbolini | MIT | Email client |
+| [lettre](https://github.com/lettre/lettre) 0.11.26 | Alexis Mousset, Paolo Barbolini | MIT | Email client |
 | [levenshtein_automata](https://github.com/tantivy-search/levenshtein-automata) 0.2.1 | Paul Masurel | MIT | Creates Levenshtein Automata in an efficient manner. |
 | [lopdf](https://github.com/J-F-Liu/lopdf) 0.45.0 | Emulator, Junfeng Liu | MIT | A Rust library for PDF document manipulation. |
 | [mail-parser](https://github.com/stalwartlabs/mail-parser) 0.11.9 | Stalwart Labs | Apache-2.0 OR MIT | Fast and robust e-mail parsing library for Rust |
@@ -71,9 +71,9 @@ bring in 856 more of their own. Each keeps its own license.
 | [rusqlite](https://github.com/rusqlite/rusqlite) 0.41.1 | The rusqlite developers | MIT | Ergonomic wrapper for SQLite |
 | [rustls-platform-verifier](https://github.com/rustls/rustls-platform-verifier) 0.7.1 | rustls | MIT OR Apache-2.0 | rustls-platform-verifier supports verifying TLS certificates in rustls with the operating system verifier |
 | [rustybuzz](https://github.com/harfbuzz/rustybuzz) 0.20.1 | Caleb Maclennan, Laurenz Stampfl, Yevhenii Reizner, خالد حسني (Khaled Hosny) | MIT | A complete harfbuzz shaping algorithm port to Rust. |
-| [serde](https://github.com/serde-rs/serde) 1.0.229 | David Tolnay, Erick Tryzelaar | MIT OR Apache-2.0 | A generic serialization/deserialization framework |
+| [serde](https://github.com/serde-rs/serde) 1.0.230 | David Tolnay, Erick Tryzelaar | MIT OR Apache-2.0 | A generic serialization/deserialization framework |
 | [serde_ignored](https://github.com/dtolnay/serde-ignored) 0.1.14 | David Tolnay | MIT OR Apache-2.0 | Find out about keys that are ignored when deserializing data |
-| [serde_json](https://github.com/serde-rs/json) 1.0.151 | David Tolnay, Erick Tryzelaar | MIT OR Apache-2.0 | A JSON serialization file format |
+| [serde_json](https://github.com/serde-rs/json) 1.0.157 | serde-rs | MIT OR Apache-2.0 | A JSON serialization file format |
 | [sha2](https://github.com/RustCrypto/hashes) 0.10.9 | RustCrypto Developers | MIT OR Apache-2.0 | Pure Rust implementation of the SHA-2 hash function family including SHA-224, SHA-256, SHA-384, and SHA-512. |
 | [smol](https://github.com/smol-rs/smol) 2.0.2 | Stjepan Glavina | Apache-2.0 OR MIT | A small and fast async runtime |
 | [socket2](https://github.com/rust-lang/socket2) 0.6.5 | Alex Crichton, Thomas de Zeeuw | MIT OR Apache-2.0 | Utilities for handling networking sockets with a maximal amount of configuration possible intended. |
