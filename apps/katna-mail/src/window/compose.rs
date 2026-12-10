@@ -1856,6 +1856,11 @@ impl MailWindow {
         let Some(compose) = &mut self.compose else {
             return;
         };
+        // Sent already, and closing: a second click or Ctrl+Enter must not
+        // queue it again, past the Undo that takes back only one.
+        if compose.closing {
+            return;
+        }
         compose.popup = None;
         let mut draft = compose.fields(cx);
         let thread = compose.thread.clone();

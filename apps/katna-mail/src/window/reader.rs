@@ -2199,7 +2199,8 @@ impl MailWindow {
                         })
                     })
                     .collect();
-                let attachments = (!pending).then(|| self.attachment_cards(id, &listed, th, cx));
+                // A reply just sent shows its files too: it goes with them.
+                let attachments = self.attachment_cards(id, &listed, th, cx);
                 let translation = if pending {
                     None
                 } else {
@@ -2296,7 +2297,7 @@ impl MailWindow {
                         };
                         self.selectable_body(slot, text, cx)
                     })
-                    .children(attachments.flatten())
+                    .children(attachments)
                     .into_any_element()
             }
             _ => self.download_note(id, ix, th, cx),
@@ -2793,9 +2794,13 @@ fn read(mail: &Mail, id: MessageId) -> Body {
     }
 }
 
-/// The body of a message just sent, as written.
+/// The body of a message just sent, as written. Its attachments open
+/// from it, as the store has no copy yet.
 fn shown_body(raw: &[u8]) -> Body {
-    shown(raw, None)
+    Body {
+        opened: Some(Arc::new(raw.to_vec())),
+        ..shown(raw, None)
+    }
 }
 
 /// The body of `raw` as the reading view shows it.

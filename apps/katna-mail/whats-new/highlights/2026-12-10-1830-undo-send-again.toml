@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+title = "Undo send, then send again"
+text = """
+A message you take back with Undo, change and send again now counts down
+with its own Undo, instead of saying "Message sent" at once. A reply on
+its way shows its attachments too.
+"""

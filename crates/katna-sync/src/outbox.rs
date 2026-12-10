@@ -620,10 +620,15 @@ async fn send<O: Outgoing>(
         return Ok(Delivery::Waiting);
     }
     {
-        // In a block: a batch must not live across an await.
+        // In a block: a batch must not live across an await. Undo may have
+        // come since the entry was found due: then it stays undone.
         let mut batch = store.mail_batch()?;
-        batch.set_send_state(entry.id, SendState::Sending, None, None)?;
+        let claimed = batch.claim_send(entry.id)?;
         batch.commit()?;
+        if !claimed {
+            tracing::info!(id = entry.id, "undone before it was sent");
+            return Ok(Delivery::Waiting);
+        }
     }
     changed(SendState::Sending, String::new());
 
