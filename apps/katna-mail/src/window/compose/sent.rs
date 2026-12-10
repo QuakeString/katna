@@ -308,6 +308,8 @@ impl MailWindow {
     /// conversation.
     pub(in crate::window) fn send_undone(&mut self, id: i64, cx: &mut Context<Self>) {
         self.sending.waiting.retain(|(w, _)| *w != id);
+        // Taken out of the outbox, it reads as gone from it: not sent.
+        self.sending.went_out.retain(|w| *w != id);
         self.send_failed(id, cx);
     }
 }

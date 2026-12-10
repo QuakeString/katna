@@ -628,10 +628,10 @@ fn keyring() -> Option<tempfile::TempDir> {
 }
 
 #[test]
-fn a_reused_outbox_id_does_not_take_an_old_tracking() {
+fn a_new_message_never_takes_an_old_outbox_id() {
     let (tmp, mut store, account) = setup();
-    // An old tracked message, every copy sent, under the ID the outbox
-    // gives out again once it is empty.
+    // An old tracked message, every copy sent and forgotten: the outbox is
+    // empty, and SQLite alone would give its ID out again.
     let (id, _) = queue_tracked(&mut store, account, HTML_MESSAGE);
     for recipient in store.tracking_for_outbox(id).unwrap().unwrap().recipients {
         store
@@ -646,9 +646,9 @@ fn a_reused_outbox_id_does_not_take_an_old_tracking() {
         .replace("<m@example.org>", "<new@example.org>")
         .replace("Proposal v2", "Proposal v3");
     let again = outbox::queue_with(&mut store, account, raw.as_bytes(), 0, now(), true).unwrap();
-    assert_eq!(again, id);
+    assert!(again > id, "{again} after {id}");
     // No tracking server here: the new message goes out untracked, to
-    // everyone, instead of to nobody.
+    // everyone, and the old tracking stays the old message's.
     let smtp = FakeSmtp {
         tracking: Some((TEST_SERVER.into(), "t".into())),
         ..FakeSmtp::default()
@@ -661,12 +661,13 @@ fn a_reused_outbox_id_does_not_take_an_old_tracking() {
         ["bob@example.org", "carol@example.org", "dave@example.org"]
     );
     assert!(received[0].message.contains("Proposal v3"));
-    assert!(store.tracking_for_outbox(id).unwrap().is_none());
-    let old = store
-        .tracking_for_message("m@example.org")
-        .unwrap()
-        .unwrap();
-    assert!(old.outbox_id < 0);
+    assert!(store.tracking_for_outbox(again).unwrap().is_none());
+    assert!(
+        store
+            .tracking_for_message("m@example.org")
+            .unwrap()
+            .is_some()
+    );
 }
 
 #[test]

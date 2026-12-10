@@ -1497,7 +1497,11 @@ this is local; Katna Server only adds opened/clicked events (§16).
 - Every send goes through the persistent `outbox` table in the daemon.
 - **Undo send** is a delay in the outbox, not a recall. True "unsend" after
   delivery is impossible over SMTP. Katna Confidential (§16) is the
-  alternative.
+  alternative. Clients know entries by number, so a number is never given
+  twice: the highest given is kept in `schema_meta` (`outbox_last_id`),
+  as SQLite alone reuses the number of a forgotten newest entry (an Undo
+  then sent again showed "Message sent" at once). The sender takes an entry
+  only while it is still queued, so an Undo just after it fell due holds.
 - **Per-recipient sending** (needed for tracking who opened): one tracked
   copy per recipient, each sent in its own SMTP transaction to that
   recipient only; To/Cc headers unchanged. Cap on recipient count.

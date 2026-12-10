@@ -276,12 +276,28 @@ impl MailBatch<'_> {
         per_recipient: bool,
     ) -> Result<i64> {
         let tx = self.tx();
+        // Past every number given before, also those of entries undone or
+        // sent and forgotten since: Katna Mail knows entries by number.
+        // The highest kept in `schema_meta` (mail.db v15), which older
+        // builds leave alone.
+        let id: i64 = tx
+            .prepare_cached(
+                "INSERT INTO schema_meta (key, value)
+                 SELECT 'outbox_last_id', max(
+                     coalesce((SELECT CAST(value AS INTEGER) FROM schema_meta
+                               WHERE key = 'outbox_last_id'), 0),
+                     (SELECT coalesce(max(id), 0) FROM outbox)) + 1
+                 WHERE true
+                 ON CONFLICT (key) DO UPDATE SET value = excluded.value
+                 RETURNING CAST(value AS INTEGER)",
+            )?
+            .query_row([], |row| row.get(0))?;
         tx.prepare_cached(
-            "INSERT INTO outbox (draft_message_id, send_at, hold_until, per_recipient)
-             VALUES (?1, ?2, ?3, ?4)",
+            "INSERT INTO outbox (id, draft_message_id, send_at, hold_until, per_recipient)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
         )?
-        .execute(params![message.0, send_at, hold_until, per_recipient])?;
-        Ok(tx.last_insert_rowid())
+        .execute(params![id, message.0, send_at, hold_until, per_recipient])?;
+        Ok(id)
     }
 
     /// Asks for delivery status notifications when entry `id` is sent.
@@ -325,6 +341,18 @@ impl MailBatch<'_> {
             .tx()
             .prepare_cached(
                 "UPDATE outbox SET state = 'cancelled' WHERE id = ?1 AND state = 'queued'",
+            )?
+            .execute([id])?
+            > 0)
+    }
+
+    /// Takes queued entry `id` to send it now. Returns `false` when it is
+    /// not queued any more: undone since it was found due, say.
+    pub fn claim_send(&mut self, id: i64) -> Result<bool> {
+        Ok(self
+            .tx()
+            .prepare_cached(
+                "UPDATE outbox SET state = 'sending' WHERE id = ?1 AND state = 'queued'",
             )?
             .execute([id])?
             > 0)
@@ -477,6 +505,69 @@ mod tests {
         batch.commit().unwrap();
         assert!(store.outbox().unwrap().is_empty());
         assert!(store.messages_by_id(&[first, second]).unwrap().is_empty());
+    }
+
+    /// Undo send forgets the entry; the message sent again after editing
+    /// must not take its number, which Katna Mail knows as gone out.
+    #[test]
+    fn a_forgotten_entry_s_number_is_never_given_again() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut store = Store::open(&Paths::with_root(tmp.path()), Mode::ReadWrite).unwrap();
+        let account = store
+            .add_account(AccountKind::Imap, "Work", "ada@example.org")
+            .unwrap()
+            .id;
+        let queue = |store: &mut Store| {
+            let mut batch = store.mail_batch().unwrap();
+            let message = batch
+                .add_outgoing(account, &outgoing(b"Subject: hi\r\n\r\nHi.\r\n", "hi"))
+                .unwrap();
+            let id = batch.queue_send(message, 100).unwrap();
+            batch.commit().unwrap();
+            (message, id)
+        };
+        let (message, undone) = queue(&mut store);
+        let mut batch = store.mail_batch().unwrap();
+        assert!(batch.cancel_send(undone).unwrap());
+        batch.forget_outgoing(message).unwrap();
+        batch.commit().unwrap();
+        assert!(store.outbox().unwrap().is_empty());
+
+        let (message, again) = queue(&mut store);
+        assert!(again > undone, "{again} after {undone}");
+        // Sent and filed: forgotten too.
+        let mut batch = store.mail_batch().unwrap();
+        batch.forget_outgoing(message).unwrap();
+        batch.commit().unwrap();
+        let (_, third) = queue(&mut store);
+        assert!(third > again, "{third} after {again}");
+    }
+
+    /// The outbox found an entry due, and Undo came before it was taken.
+    #[test]
+    fn an_undone_entry_cannot_be_taken_to_send() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut store = Store::open(&Paths::with_root(tmp.path()), Mode::ReadWrite).unwrap();
+        let account = store
+            .add_account(AccountKind::Imap, "Work", "ada@example.org")
+            .unwrap()
+            .id;
+        let mut batch = store.mail_batch().unwrap();
+        let message = batch
+            .add_outgoing(account, &outgoing(b"Subject: hi\r\n\r\nHi.\r\n", "hi"))
+            .unwrap();
+        let id = batch.queue_send(message, 100).unwrap();
+        batch.commit().unwrap();
+        assert_eq!(store.due_sends(100, 10).unwrap().len(), 1);
+
+        let mut batch = store.mail_batch().unwrap();
+        assert!(batch.cancel_send(id).unwrap());
+        assert!(!batch.claim_send(id).unwrap(), "undone: not sent");
+        batch.commit().unwrap();
+        assert_eq!(
+            store.outbox_entry(id).unwrap().unwrap().state,
+            SendState::Cancelled
+        );
     }
 
     #[test]
