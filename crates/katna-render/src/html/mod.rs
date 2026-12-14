@@ -216,6 +216,9 @@ pub struct Image {
     pub height: Option<f32>,
     /// Where a click on the image goes.
     pub link: Option<String>,
+    /// The file name the message gives the picture, such as
+    /// `image001.png`, for saving it; `None` when it gives none.
+    pub name: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

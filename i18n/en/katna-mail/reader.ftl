@@ -381,3 +381,13 @@ text-pin = Pin to top
 text-copy-address = Copy address
 text-copy = Copy
 text-select-all = Select all
+
+## Pictures in a mail (right-click menu)
+
+# Shows the picture in Katna's picture viewer.
+image-open = Open image
+# Asks where to save the picture (the desktop's save dialog).
+image-save = Save image as…
+image-copy = Copy image
+# Only for a picture from the web: copies its web address.
+image-copy-address = Copy image address

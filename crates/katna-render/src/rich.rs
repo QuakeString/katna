@@ -74,6 +74,7 @@ pub fn message_document(raw: &[u8]) -> Option<Document> {
                             width: None,
                             height: None,
                             link: None,
+                            name: part.attachment_name().map(str::to_owned),
                         })],
                         align: Align::Start,
                         preformatted: false,

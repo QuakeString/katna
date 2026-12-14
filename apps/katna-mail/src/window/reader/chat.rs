@@ -785,6 +785,7 @@ impl MailWindow {
             )
             .child(reply)
             .children(self.render_text_menu(th, cx))
+            .children(self.render_image_menu(th, cx))
             .with_animation(
                 ("open-chat", key_number(key)),
                 gpui::Animation::new(katna_ui::motion::time(std::time::Duration::from_millis(

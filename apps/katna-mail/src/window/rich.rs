@@ -16,9 +16,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, App, Div, FontStyle, FontWeight, HighlightStyle, InteractiveText, ObjectFit,
-    SharedString, StrikethroughStyle, StyledText, UnderlineStyle, WeakEntity, div, img, prelude::*,
-    relative, rgba,
+    AnyElement, App, Div, FontStyle, FontWeight, HighlightStyle, InteractiveText, MouseButton,
+    ObjectFit, SharedString, StrikethroughStyle, StyledText, UnderlineStyle, WeakEntity, div, img,
+    prelude::*, relative, rgba,
 };
 use katna_render::html::{
     Align, Block, BoxBlock, BoxKind, Document, Image, ImageKind, ImageSource, Inline, Length,
@@ -28,6 +28,7 @@ use katna_ui::{Direction, directed, px};
 
 use super::MailWindow;
 use super::dark::Dark;
+use super::image_menu::Picture;
 use super::remote::{Fetch, MailImage, svg_key};
 use super::select::Pieces;
 use crate::theme::Theme;
@@ -621,6 +622,14 @@ impl<'a> Painter<'a> {
             },
             ImageSource::Remote(_) => None,
         };
+        // What a right-click on it offers to open, save or copy.
+        let picture = source.as_ref().map(|source| {
+            let url = match &image.source {
+                ImageSource::Remote(url) => Some(url.as_str()),
+                ImageSource::Data { .. } => None,
+            };
+            Picture::new(source.image.clone(), image.name.as_deref(), url, &image.alt)
+        });
         let el = match source {
             Some(source) => {
                 let mut el = img(source.image)
@@ -646,6 +655,25 @@ impl<'a> Painter<'a> {
                 el.into_any_element()
             }
             None => self.missing_image(image, width),
+        };
+        let el = match (picture, &self.links) {
+            (Some(picture), Some(links)) => {
+                let window = links.window.clone();
+                div()
+                    .max_w_full()
+                    .on_mouse_down(MouseButton::Right, move |event, _, cx| {
+                        cx.stop_propagation();
+                        let picture = picture.clone();
+                        window
+                            .update(cx, |this, cx| {
+                                this.open_image_menu(picture, event.position, cx)
+                            })
+                            .ok();
+                    })
+                    .child(el)
+                    .into_any_element()
+            }
+            _ => el,
         };
         match &image.link {
             Some(link) => {
