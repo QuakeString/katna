@@ -1248,7 +1248,7 @@ impl MailWindow {
     }
 
     /// Asks where to save `file` (the desktop's file chooser), then saves it.
-    fn save_attachment(&mut self, file: Arc<AttachmentFile>, cx: &mut Context<Self>) {
+    pub(super) fn save_attachment(&mut self, file: Arc<AttachmentFile>, cx: &mut Context<Self>) {
         let dir = download_dir();
         let name = safe_name(&file.name);
         let prompt = cx.prompt_for_new_path(&dir, Some(&name));

@@ -875,8 +875,10 @@ impl Builder<'_> {
         let src = node.attr("src").unwrap_or_default().trim();
         let tiny = matches!(width, Some(Length::Px(w)) if w <= 2.0)
             || matches!(height, Some(h) if h <= 2.0);
+        let mut name = None;
         let source = if let Some(cid) = src.strip_prefix("cid:") {
             let cid = cid.trim_start_matches('<').trim_end_matches('>');
+            name = cid_name(cid);
             let found = (self.inline_image)(cid).and_then(data_source);
             if found.is_some() {
                 self.doc.inline_ids.push(cid.to_owned());
@@ -908,6 +910,7 @@ impl Builder<'_> {
                         width,
                         height,
                         link: ctx.run.link.clone(),
+                        name,
                     },
                     ctx,
                 );
@@ -1307,6 +1310,17 @@ pub(super) fn remote_url(src: &str) -> Option<String> {
     }
 }
 
+/// The file name in a `Content-ID` such as `image001.png@01DA2E5B.1C3F`,
+/// as Outlook and many others write them; `None` when it holds none.
+fn cid_name(cid: &str) -> Option<String> {
+    let local = cid.split('@').next()?.trim();
+    let (stem, ext) = local.rsplit_once('.')?;
+    let picture = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "ico"]
+        .iter()
+        .any(|e| ext.eq_ignore_ascii_case(e));
+    (picture && !stem.is_empty() && !local.contains(['/', '\\'])).then(|| local.to_owned())
+}
+
 fn data_source(bytes: Arc<[u8]>) -> Option<ImageSource> {
     let kind = ImageKind::sniff(&bytes)?;
     Some(ImageSource::Data { kind, bytes })
@@ -1355,6 +1369,18 @@ mod tests {
 
     fn doc(html: &str) -> Document {
         document(html, &|_| None)
+    }
+
+    #[test]
+    fn content_ids_name_their_pictures() {
+        assert_eq!(
+            cid_name("image001.png@01DA2E5B.1C3F8A40").as_deref(),
+            Some("image001.png")
+        );
+        assert_eq!(cid_name("Logo.JPG").as_deref(), Some("Logo.JPG"));
+        assert_eq!(cid_name("ii_lq3x1ab0"), None);
+        assert_eq!(cid_name("part1.06090408.01060107@example.com"), None);
+        assert_eq!(cid_name("../x.png"), None);
     }
 
     /// The document as a compact outline for asserts.

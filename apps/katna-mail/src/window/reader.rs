@@ -1642,6 +1642,7 @@ impl MailWindow {
                     .child(footer)
             }))
             .children(self.render_text_menu(th, cx))
+            .children(self.render_image_menu(th, cx))
             .into_any_element()
     }
 

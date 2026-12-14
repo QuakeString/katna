@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+title = "Save pictures from a mail"
+text = """
+Right-click a picture in a mail to open it, save it or copy it. It works
+for pictures pasted into the mail and for pictures from the web once
+they're shown, and can also copy a web picture's address.
+"""

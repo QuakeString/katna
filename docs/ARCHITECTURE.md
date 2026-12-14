@@ -1679,6 +1679,16 @@ Drag, double- and triple-click, Shift+click, Ctrl+A and Ctrl+C (once the
 text was clicked) and a right-click Copy work in plain and HTML mail; the
 selection also goes to the primary selection for middle-click paste.
 
+A right-click on a picture in a mail opens its own menu
+(`window/image_menu.rs`): Open image (the attachment viewer, handed a
+one-picture message as the Files page does for a drive file), Save image
+as… (the attachment save path), Copy image and, for a web picture, Copy
+image address. It covers pictures the mail carries (`cid:`, `data:`) and
+web pictures once shown; a hidden one has nothing to save, so it gets no
+menu. The file name is the one in the `Content-ID` (Outlook's
+`image001.png@…`, `html::Image::name`), else the web address's last part,
+else the description, with the picture's real extension.
+
 GPUI draws text that cannot be selected unless a view wires it up, so the
 rule is: text that reads as content or information (About, What's new,
 dialogs, descriptions, contact cards, details, error messages) is drawn

@@ -58,6 +58,7 @@ mod files_page;
 mod folder_pick;
 mod frost_sliders;
 mod gallery;
+mod image_menu;
 mod katna_account;
 mod keymap;
 mod labels;
@@ -923,6 +924,8 @@ pub struct MailWindow {
     list_state: lines::Lines,
     /// The line whose "+N" attachments button has its list open.
     files_menu: Option<EntryKey>,
+    /// The right-click menu of a picture in the open mail.
+    image_menu: Option<image_menu::ImageMenu>,
     /// Layout and line height the list's lines were measured for.
     list_shape: (bool, u32),
     /// The line just opened, kept where it was in the list while the
@@ -1232,6 +1235,7 @@ impl MailWindow {
             window_focus: cx.focus_handle(),
             list_state: lines::Lines::new(),
             files_menu: None,
+            image_menu: None,
             list_shape: (false, 0),
             keep_line: None,
             bottom_corners: (0.0, 0.0),
