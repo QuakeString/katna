@@ -12,14 +12,15 @@ use std::f32::consts::{FRAC_PI_2, PI};
 use std::time::{Duration, Instant};
 
 use gpui::{
-    Animation, AnimationExt, AnyElement, App, Bounds, Context, ElementId, InteractiveElement,
-    MouseButton, Pixels, Transformation, div, ease_out_quint, prelude::*, radians, rgba, svg,
+    Animation, AnimationExt, AnyElement, App, Bounds, BoxShadow, Context, ElementId,
+    InteractiveElement, MouseButton, Pixels, Transformation, div, ease_out_quint, point,
+    prelude::*, radians, rgba, svg,
 };
 use katna_ui::tokens::{duration, elevation, radius};
 use katna_ui::{px, unpx};
 
 use crate::theme::Theme;
-use crate::widgets::raised;
+use crate::widgets::{elevation, raised};
 
 /// Every popover's corner radius.
 pub(super) const RADIUS: f32 = radius::LG;
@@ -82,18 +83,44 @@ pub(super) fn place(
 }
 
 /// The surface of a popover: the menu colour (frosted when the frost is
-/// on), corners of [`RADIUS`], the edge of a box and a popover's depth. A
-/// click inside it stays inside. Call it before adding the popover's
-/// children, which must draw over the glass, and add [`notch`] last.
+/// on), corners of [`RADIUS`], a popover's depth and its edge. A click
+/// inside it stays inside. Call it before adding the popover's children,
+/// which must draw over the glass, and add [`notch`] last.
+///
+/// The edge is a ring drawn with the shadows, outside the panel, as a
+/// card's is (`docs/DESIGN.md`): light colours' `card_edge`, dark colours'
+/// rim. A border inside the panel left the shadow's darkest band just
+/// under it, which read as a second line.
 pub(super) fn popover<E: Styled + ParentElement + InteractiveElement>(panel: E, th: &Theme) -> E {
-    raised(
-        panel.border_1().border_color(rgba(th.outline)),
-        th,
-        RADIUS,
-        elevation::POPOVER,
-    )
-    .occlude()
-    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+    let mut shadows = elevation(th, elevation::POPOVER);
+    if let Some(edge) = edge_ring(th) {
+        shadows.push(edge);
+    }
+    raised(panel, th, RADIUS, elevation::POPOVER)
+        .shadow(shadows)
+        .occlude()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+}
+
+/// Light colours' edge as a 1 px ring round the popover; dark colours
+/// have none, as their rim is already among [`elevation`]'s shadows.
+fn edge_ring(th: &Theme) -> Option<BoxShadow> {
+    (th.card_edge & 0xff != 0).then(|| BoxShadow {
+        color: rgba(th.card_edge).into(),
+        offset: point(px(0.0), px(0.0)),
+        blur_radius: px(0.0),
+        spread_radius: px(1.0),
+        inset: false,
+    })
+}
+
+/// The notch's edge colour: the popover's ring.
+fn edge_color(th: &Theme) -> u32 {
+    if th.card_edge & 0xff != 0 {
+        th.card_edge
+    } else {
+        th.rim
+    }
 }
 
 /// How long a closed popover takes to fade out (`FAST`, at the
@@ -173,5 +200,8 @@ pub(super) fn notch(side: Side, along: f32, th: &Theme) -> [AnyElement; 2] {
             .with_transformation(Transformation::rotate(radians(turn)))
             .into_any_element()
     };
-    [triangle(1.0, 0.0, th.outline), triangle(0.9, 1.0, th.menu)]
+    [
+        triangle(1.0, 0.0, edge_color(th)),
+        triangle(0.9, 1.0, th.menu),
+    ]
 }
