@@ -65,6 +65,11 @@ keeps one 0,1 / blur 3 shadow at 30%.
 | 3 Menu | menus, dialogs (`widgets::dialog`) | `menu` + rim | white, edge + shadow |
 | 4 Popover | notched popovers (`notched::popover`), the tour | `menu` + rim | white, edge + deeper shadow |
 
+An edge drawn with a level's shadows is a 1 px ring outside the panel
+(light `card_edge`, dark rim), never a border inside it: a border inside
+leaves the shadow's darkest band just under it, which reads as a second
+line (#940).
+
 A tile (`widgets::tile`) rests at level 1 at full strength; a file card
 rises to level 2 under the pointer in `FAST` (`widgets::tile_lift`), and
 the buttons on its corners are level 2 on frosted glass
