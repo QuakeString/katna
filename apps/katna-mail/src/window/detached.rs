@@ -230,7 +230,20 @@ impl MailWindow {
             .on_action(cx.listener(Self::mark_not_important))
             .child(self.render_reader_card(&th, cx));
         let compose = self.render_compose(&th, window, reduce, cx);
+        // What the reader's toolbar and its menus open, as in the main
+        // window: without these, their buttons do nothing here.
+        let delete_ask = self.render_delete_ask(&th, window, reduce, cx);
+        let new_label = self.render_new_label(&th, window, reduce, cx);
+        let summary_peek = self.render_summary_peek(&th, window, cx);
         let context_menu = self.render_context_menu(&th, window, cx);
+        let contact_sheet = self.render_contact_sheet(&th, window, cx);
+        let contact_peek = self.render_contact_peek(&th, window, cx);
+        let key_card = self.render_key_card(&th, window, cx);
+        let snooze_menu = self.render_snooze_menu(&th, window, cx);
+        let quiet_menu = self.render_quiet_menu(&th, cx);
+        let password_card = self.render_password_card(&th, window, cx);
+        let link_ask = self.render_link_ask(&th, window, cx);
+        let print_preview = self.render_print_preview(&th, window, reduce, cx);
         let snackbar = self.render_snackbar(&th, window, reduce, cx);
         let whats_new = self.render_whats_new(&th, window, reduce, cx);
         let about = self.render_about(&th, window, reduce, cx);
@@ -250,11 +263,22 @@ impl MailWindow {
             .child(card)
             .children(self.files.viewer.clone())
             .children(compose)
+            .children(summary_peek)
             .children(context_menu)
-            .children(snackbar)
+            .children(contact_sheet)
+            .children(contact_peek)
+            .children(key_card)
+            .children(snooze_menu)
+            .children(quiet_menu)
+            .children(delete_ask)
+            .children(new_label)
+            .children(password_card)
+            .children(link_ask)
             .children(whats_new)
             .children(about)
             .children(update_dialog)
+            .children(print_preview)
+            .children(snackbar)
             .into_any_element();
         // The desktop's own title bar already names the window.
         if server_frame {
