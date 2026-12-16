@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+title = "Cleaner popover edges"
+text = """
+Popovers that point at something, such as who opened your mail, now have
+one clean edge with a soft shadow instead of what looked like a second
+line along the bottom.
+"""
