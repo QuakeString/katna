@@ -91,7 +91,10 @@ channel passes it.
 
 1. Check `main` is green: CI, Secondary (Ubuntu and Windows) and the
    nightly packages.
-2. Tag the commit and push the tag (an alpha the same way, with
+2. Optionally write what is in it to `docs/release-notes/<tag>.md` (for
+   example `docs/release-notes/v1.0.0-beta.1.md`) and merge that first:
+   the release notes show it above the install lines.
+3. Tag the commit and push the tag (an alpha the same way, with
    `-alpha.N`):
 
    ```sh
@@ -99,7 +102,7 @@ channel passes it.
    git push origin v0.1.0-beta.1
    ```
 
-3. **Release** (`.github/workflows/release.yml`) starts on the tag. It
+4. **Release** (`.github/workflows/release.yml`) starts on the tag. It
    - checks the tag is `vX.Y.Z-alpha.N` or `vX.Y.Z-beta.N`, its commit is
      on `main`, `vX.Y.Z` is not out yet, an alpha's version has no beta yet,
      and `version.sh` gives the tag's version;
