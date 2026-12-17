@@ -11,12 +11,10 @@
 </p>
 
 > [!WARNING]
-> **Katna is at a very early stage of development. Please do not use it in
-> production, or for any mail you cannot afford to lose.**
-> It changes every day and will break often; an update can undo what worked
-> the day before. There are no versioned releases yet. If you try it anyway,
-> use it with great caution, on an account you can spare, and keep your own
-> backups.
+> **Katna is in public beta.** It works every day on its author's desktop,
+> but it is young and you may meet bugs. Try it on an account you can
+> spare, keep your own backups, and please
+> [report what breaks](https://github.com/QuakeString/katna/issues).
 
 <p align="center">
   <a href="https://github.com/QuakeString/katna/actions/workflows/ci.yml"><img src="https://github.com/QuakeString/katna/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -158,20 +156,31 @@ See the [implementation plan](docs/IMPLEMENTATION_PLAN.md).
 
 ## Install
 
+Every beta is on the [releases page](https://github.com/QuakeString/katna/releases),
+and [`beta-latest`](https://github.com/QuakeString/katna/releases/tag/beta-latest)
+always holds the newest one, for x86_64:
+
+- **Windows 10 and 11:** `KatnaSetup.exe`. It is not signed yet, so
+  SmartScreen asks first: More info, then Run anyway.
+- **Arch Linux:** the pacman repository below.
+- **Fedora:** `sudo dnf install https://github.com/QuakeString/katna/releases/download/beta-latest/katna-x86_64.rpm`
+- **Ubuntu 22.04+ and Debian 12+:** download `katna_amd64.deb`, then
+  `sudo apt install ./katna_amd64.deb`
+- **AppImage, Snap, Flatpak, a tarball for any other Linux, and Nix:** see
+  [packaging/README.md](packaging/README.md).
+
+The packages are not signed yet; `SHA256SUMS` beside them lists every
+file's SHA-256. To get the next betas inside the app, pick Settings >
+General > Updates > Beta.
+
 ### Arch Linux
 
-Please read the warning at the top of this page first: Katna is not ready
-for everyday use yet.
-
-CI builds a package on every push to `main` and publishes it on the
-[`arch-latest`](https://github.com/QuakeString/katna/releases/tag/arch-latest)
-pre-release, which is also a pacman repository. Add it to
-`/etc/pacman.conf`:
+Add the beta repository to `/etc/pacman.conf`:
 
 ```ini
 [katna]
 SigLevel = Optional TrustAll
-Server = https://github.com/QuakeString/katna/releases/download/arch-latest
+Server = https://github.com/QuakeString/katna/releases/download/beta-latest
 ```
 
 Then install:
@@ -182,23 +191,20 @@ sudo pacman -Syu katna-git
 
 Open Katna Mail once. From then on Katna starts at every login, quietly:
 mail syncs and new-mail notifications and the tray icon come up without
-the window (Settings > General > Desktop turns that off).
+the window (Settings > General > Desktop turns that off). Katna updates
+itself after asking for your password, or with `sudo pacman -Syu`.
 
-To update later:
+Passwords are kept in the Secret Service, so GNOME Keyring, KWallet or
+KeePassXC must be running. More in [packaging/README.md](packaging/README.md),
+including building the package yourself.
 
-```sh
-sudo pacman -Syu
-systemctl --user restart katna-daemon
-```
+### Nightly builds
 
-The package is x86_64 only and not signed yet. Passwords are kept in the
-Secret Service, so GNOME Keyring, KWallet or KeePassXC must be running. More
-in [packaging/README.md](packaging/README.md), including building the
-package yourself.
-
-### Other distributions
-
-Flatpak, .deb, .rpm and more are planned. Until then, build from source.
+Every change to `main` is also built at once, for testing; things may
+break. Use `arch-latest` instead of `beta-latest` in the Arch repository
+above, or take the files from
+[`windows-latest`](https://github.com/QuakeString/katna/releases/tag/windows-latest)
+and [`linux-latest`](https://github.com/QuakeString/katna/releases/tag/linux-latest).
 
 ## Build from source
 
