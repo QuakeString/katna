@@ -6,6 +6,7 @@
 
 use crate::widgets::Tip as _;
 use katna_ui::WindowDrag;
+use std::ops::Range;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -16,6 +17,7 @@ use gpui::{
 };
 use katna_core::config::Density;
 use katna_i18n::tr;
+use katna_store::MessageId;
 use katna_ui::Ripple;
 use katna_ui::anchored;
 use katna_ui::motion::{self, Spring, lerp};
@@ -2405,6 +2407,7 @@ impl MailWindow {
                     Err(_) => None,
                 };
                 let row = row.map(|r| this.with_pending(r));
+                let row = row.map(|r| this.with_search_snippet(r, entry.latest));
                 let row = this.render_row(ix, entry.key, row, &th, cx);
                 let row = div()
                     .on_scroll_wheel(cx.listener(
@@ -2957,14 +2960,14 @@ impl MailWindow {
                 .truncate()
                 .font_weight(weight)
                 .text_color(rgba(th.text))
-                .child(row.subject.clone())
+                .child(self.marked_text(row.subject.clone(), th))
                 .into_any_element();
             let snippet = div()
                 .flex_1()
                 .min_w_0()
                 .truncate()
                 .text_color(rgba(preview_color(th)))
-                .child(row.snippet.clone())
+                .child(self.marked_text(row.snippet.clone(), th))
                 .into_any_element();
             // A phone shows the sender's picture, which ticks the line, and
             // keeps the star and Important marker on the right, as mobile
@@ -3058,23 +3061,36 @@ impl MailWindow {
             text.push_str(&row.snippet);
         }
         let text_len = text.len();
-        let text = StyledText::new(text).with_highlights(vec![
-            (
-                0..subject_end,
-                HighlightStyle {
-                    color: Some(rgba(th.text).into()),
-                    font_weight: Some(weight),
-                    ..Default::default()
-                },
-            ),
-            (
-                subject_end..text_len,
-                HighlightStyle {
-                    color: Some(rgba(preview_color(th)).into()),
-                    ..Default::default()
-                },
-            ),
-        ]);
+        let subject_style = HighlightStyle {
+            color: Some(rgba(th.text).into()),
+            font_weight: Some(weight),
+            ..Default::default()
+        };
+        let snippet_style = HighlightStyle {
+            color: Some(rgba(preview_color(th)).into()),
+            ..Default::default()
+        };
+        // The snippet starts after " - ".
+        let snippet_start = (subject_end + 3).min(text_len);
+        let mut highlights = marked_runs(
+            0..subject_end,
+            subject_style,
+            &self.search_marks(&row.subject),
+            th,
+        );
+        highlights.extend(marked_runs(
+            subject_end..snippet_start,
+            snippet_style,
+            &[],
+            th,
+        ));
+        highlights.extend(marked_runs(
+            snippet_start..text_len,
+            snippet_style,
+            &self.search_marks(&row.snippet),
+            th,
+        ));
+        let text = StyledText::new(text).with_highlights(highlights);
         let wide = self.list_width() > 1000.0;
         let name_width = if wide { 200.0 } else { 150.0 };
         let first_line = div()
@@ -3146,14 +3162,20 @@ impl MailWindow {
         th: &Theme,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let (key, files) = (row.key, row.files.as_slice());
+        let key = row.key;
+        // Files whose names the search shown matched come first, so they
+        // are the ones shown.
+        let matched = |file: &RowFile| !self.search_marks(&file.name).is_empty();
+        let mut files: Vec<&RowFile> = row.files.iter().collect();
+        files.sort_by_key(|file| !matched(file));
         let fit = |room: f32| ((room + CHIP_GAP) / (CHIP_WIDTH + CHIP_GAP)).floor() as usize;
         let mut shown = fit(room);
         if shown < files.len() {
             shown = fit(room - MORE_SIZE - CHIP_GAP);
         }
         let shown = shown.clamp(1, 3).min(files.len());
-        let rest: Vec<RowFile> = files[shown..].to_vec();
+        let rest: Vec<RowFile> = files[shown..].iter().map(|f| (*f).clone()).collect();
+        let rest_matched = rest.iter().any(matched);
         let chip = |n: usize, file: &RowFile| {
             let open = file.clone();
             let downloading = self.chip_downloading(file);
@@ -3190,13 +3212,13 @@ impl MailWindow {
                         .truncate()
                         .text_size(px(13.0))
                         .text_color(rgba(th.text_dim))
-                        .child(file.name.clone()),
+                        .child(self.marked_text(file.name.clone(), th)),
                 )
         };
         let chips: Vec<_> = files[..shown]
             .iter()
             .enumerate()
-            .map(|(n, f)| chip(n, f))
+            .map(|(n, f)| chip(n, *f))
             .collect();
         let more = (!rest.is_empty()).then(|| {
             let open = self.files_menu == Some(key);
@@ -3223,6 +3245,16 @@ impl MailWindow {
                 .cursor_pointer()
                 .keeps_press()
                 .relative()
+                // A match is among the files folded away.
+                .when(rest_matched, |d| {
+                    d.child(
+                        div()
+                            .absolute()
+                            .inset_0()
+                            .rounded_full()
+                            .bg(rgba(th.search_mark())),
+                    )
+                })
                 .child(crate::widgets::hover_fade("hover-glow", None, th))
                 .text_size(px(12.0))
                 .text_color(rgba(th.text_dim))
@@ -3309,7 +3341,7 @@ impl MailWindow {
                         .min_w_0()
                         .truncate()
                         .text_color(rgba(th.text))
-                        .child(file.name.clone()),
+                        .child(self.marked_text(file.name.clone(), th)),
                 )
                 .child(
                     div()
@@ -3465,6 +3497,75 @@ pub(super) fn preview_color(th: &Theme) -> u32 {
 }
 
 /// The faint line between mail rows.
+impl MailWindow {
+    /// Where `text` matches the search shown, if one is.
+    fn search_marks(&self, text: &str) -> Vec<Range<usize>> {
+        match (&self.listing, &self.search_marker) {
+            (Some(Listing::Search { .. }), Some(marker)) => marker.marks(text),
+            _ => Vec::new(),
+        }
+    }
+
+    /// `text` with the words the search shown matched marked.
+    fn marked_text(&self, text: String, th: &Theme) -> StyledText {
+        let marks = self.search_marks(&text);
+        let runs = if marks.is_empty() {
+            Vec::new()
+        } else {
+            marked_runs(0..text.len(), HighlightStyle::default(), &marks, th)
+        };
+        StyledText::new(text).with_highlights(runs)
+    }
+
+    /// `row` with the preview from where the body matched the search
+    /// shown, when `latest`, the line's message found, has one.
+    fn with_search_snippet(&self, row: Rc<Row>, latest: MessageId) -> Rc<Row> {
+        if !matches!(self.listing, Some(Listing::Search { .. })) {
+            return row;
+        }
+        match self.search_snippets.get(&latest) {
+            Some(snippet) if *snippet != row.snippet => {
+                let mut row = (*row).clone();
+                row.snippet = snippet.clone();
+                Rc::new(row)
+            }
+            _ => row,
+        }
+    }
+}
+
+/// `range` of a text in `style`, cut into runs where `marks` (offsets from
+/// the start of `range`) get the search mark behind them.
+fn marked_runs(
+    range: Range<usize>,
+    style: HighlightStyle,
+    marks: &[Range<usize>],
+    th: &Theme,
+) -> Vec<(Range<usize>, HighlightStyle)> {
+    let marked = HighlightStyle {
+        background_color: Some(rgba(th.search_mark()).into()),
+        ..style
+    };
+    let mut runs = Vec::new();
+    let mut at = range.start;
+    for mark in marks {
+        let start = range.start + mark.start;
+        let end = (range.start + mark.end).min(range.end);
+        if start >= end || start < at {
+            continue;
+        }
+        if start > at {
+            runs.push((at..start, style));
+        }
+        runs.push((start..end, marked));
+        at = end;
+    }
+    if at < range.end {
+        runs.push((at..range.end, style));
+    }
+    runs
+}
+
 pub(super) fn row_line(th: &Theme) -> u32 {
     th.divider
 }

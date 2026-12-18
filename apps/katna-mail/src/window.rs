@@ -140,7 +140,7 @@ use katna_chrome::{Bar, ChromeColors, Environment, WindowChrome};
 use katna_core::config::{ReadingPane, Theme as ThemeChoice};
 use katna_core::{Account, AccountId, Config, Paths};
 use katna_dbus::zbus::Connection;
-use katna_search::SearchResults;
+use katna_search::{Marker, Query, SearchResults};
 use katna_store::{FolderId, MessageFlags, MessageId};
 use katna_ui::motion::{self, Spring, lerp};
 use katna_ui::px;
@@ -677,6 +677,12 @@ pub struct MailWindow {
     /// Search this text as typed, not corrected ("Search instead for …").
     search_verbatim: Option<String>,
     search_task: Option<Task<()>>,
+    /// What marks the words the search shown matched, in its results.
+    search_marker: Option<std::rc::Rc<Marker>>,
+    /// Previews of results from where their bodies match, by the message
+    /// that matched.
+    search_snippets: HashMap<MessageId, String>,
+    snippet_task: Option<Task<()>>,
     /// "More results on server" for the search shown.
     server_search: Option<server_search::ServerSearch>,
     search_panel: Option<SearchPanel>,
@@ -1111,6 +1117,9 @@ impl MailWindow {
             search_error: None,
             search_verbatim: None,
             search_task: None,
+            search_marker: None,
+            search_snippets: HashMap::new(),
+            snippet_task: None,
             server_search: None,
             search_panel: None,
             search_panel_spring: Spring::new(motion::SMOOTH, 0.0),
@@ -2790,6 +2799,33 @@ impl MailWindow {
         }
     }
 
+    /// Marks the words `text` matched in the results, and gives the first
+    /// of `hits` previews from where their bodies match, once read.
+    fn mark_results(&mut self, text: &str, hits: &[MessageId], cx: &mut Context<Self>) {
+        let now = jiff::Timestamp::now().as_second();
+        self.search_marker = Query::parse_as_you_type(text, now)
+            .ok()
+            .map(|query| Marker::new(&query))
+            .filter(|marker| !marker.is_empty())
+            .map(std::rc::Rc::new);
+        self.search_snippets.retain(|id, _| hits.contains(id));
+        let Some(index) = self.mail.as_mut().ok().and_then(Mail::index) else {
+            return;
+        };
+        let (paths, text, hits) = (self.paths.clone(), text.to_owned(), hits.to_vec());
+        self.snippet_task = Some(cx.spawn(async move |this, cx| {
+            let snippets = cx
+                .background_executor()
+                .spawn(async move { data::search_snippets(&paths, &index, &text, now, &hits) })
+                .await;
+            this.update(cx, |this, cx| {
+                this.search_snippets = snippets;
+                cx.notify();
+            })
+            .ok();
+        }));
+    }
+
     fn show_results(
         &mut self,
         query: String,
@@ -2826,6 +2862,7 @@ impl MailWindow {
                     Err(_) => Vec::new(),
                 };
                 let searched = query.clone();
+                self.mark_results(corrected.as_deref().unwrap_or(&query), &hits, cx);
                 self.listing = Some(Listing::Search {
                     query,
                     total: results.total,

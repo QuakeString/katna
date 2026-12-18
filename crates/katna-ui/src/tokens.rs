@@ -101,6 +101,11 @@ pub mod state {
     /// A separating line, against the edge of a box (`line.faint` against
     /// `line.edge`).
     pub const FAINT_LINE: f32 = 0.25;
+    /// Searched words marked in results, as the accent behind them, in
+    /// light colors.
+    pub const MARK: f32 = 0.16;
+    /// The same in dark colors.
+    pub const MARK_DARK: f32 = 0.26;
 }
 
 /// How far a thing floats: the surface, shadow and edge go together.

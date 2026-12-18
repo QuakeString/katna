@@ -236,6 +236,13 @@ impl Theme {
         if self.dark { 0x8ab4f8ff } else { 0x1a73e8ff }
     }
 
+    /// Behind words a search matched, where results show them: a soft
+    /// tint of the accent.
+    pub fn search_mark(&self) -> u32 {
+        use crate::tokens::state::{MARK, MARK_DARK};
+        fade(self.accent, if self.dark { MARK_DARK } else { MARK })
+    }
+
     /// A line `t` of the outline's strength, never stronger than
     /// [`Theme::divider`].
     pub fn faint_line(&self, t: f32) -> u32 {

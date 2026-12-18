@@ -2194,6 +2194,54 @@ pub fn search(
     Ok((run(text)?, None))
 }
 
+/// How many of a search's first results get a preview from where the
+/// match is in the body: about a screenful and a half.
+const SEARCH_SNIPPETS: usize = 60;
+
+/// The previews of the first of `hits` whose bodies match `text`: the part
+/// of the body around the words found, in place of its start. Messages not
+/// downloaded, or matched elsewhere than the body, are left out.
+pub fn search_snippets(
+    paths: &Paths,
+    index: &SearchIndex,
+    text: &str,
+    now: i64,
+    hits: &[MessageId],
+) -> HashMap<MessageId, String> {
+    let Ok(query) = Query::parse_as_you_type(text, now) else {
+        return HashMap::new();
+    };
+    let hits = &hits[..hits.len().min(SEARCH_SNIPPETS)];
+    let snippets = Store::open(paths, Mode::ReadOnly)
+        .map_err(|err| err.to_string())
+        .and_then(|store| {
+            index
+                .snippets(&store, &query, hits, 160)
+                .map_err(|err| err.to_string())
+        });
+    match snippets {
+        Ok(snippets) => hits
+            .iter()
+            .zip(snippets)
+            .filter(|(_, snippet)| !snippet.highlights.is_empty())
+            .map(|(id, snippet)| {
+                (
+                    *id,
+                    snippet
+                        .text
+                        .split_whitespace()
+                        .collect::<Vec<_>>()
+                        .join(" "),
+                )
+            })
+            .collect(),
+        Err(err) => {
+            tracing::warn!("search previews: {err}");
+            HashMap::new()
+        }
+    }
+}
+
 /// Which of `copies` setting `flag` to `on` changes: the ones not in that
 /// state yet. Undo sets the opposite on exactly these, so it restores the
 /// copies as they were.
