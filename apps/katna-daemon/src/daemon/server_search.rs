@@ -5,7 +5,14 @@
 //! not in the search index by its text. Gmail gets its own `X-GM-RAW`
 //! syntax, other servers IMAP `SEARCH`. JMAP accounts come with JMAP sync.
 
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
+use std::task::Poll;
+use std::time::{Duration, Instant};
+
+use futures_lite::future;
+use smol::Timer;
 
 use katna_core::{AccountId, AccountKind};
 use katna_search::{Filter, Query, TextField};
@@ -17,6 +24,11 @@ use crate::on_demand::Session;
 
 /// At most this many messages are found per search.
 pub const LIMIT: usize = 100;
+
+/// An account's server search stops after this long with what the
+/// folders searched so far found: some servers scan every message of a
+/// big folder for each search.
+const DEADLINE: Duration = Duration::from_secs(20);
 
 impl Daemon {
     /// Searches the servers of `account` (of every account when `None`)
@@ -46,21 +58,30 @@ impl Daemon {
                 .filter(|&id| store.has_mail_not_downloaded(Some(id)).unwrap_or(false))
                 .collect()
         };
+        // Every account's server at once: each has its own connection.
+        let searches: Vec<_> = accounts
+            .into_iter()
+            .filter(|&account| !self.is_offline(account))
+            .map(|account| {
+                let criterion = &criterion;
+                async move {
+                    let session = self.on_demand.session(account);
+                    let result = self.search_account(account, &session, criterion).await;
+                    self.on_demand.used(account, &session);
+                    (account, result)
+                }
+            })
+            .collect();
         let mut found = Vec::new();
         let mut failed = None;
-        for account in accounts {
-            if self.is_offline(account) {
-                continue;
-            }
-            let session = self.on_demand.session(account);
-            match self.search_account(account, &session, &criterion).await {
+        for (account, result) in join_all(searches).await {
+            match result {
                 Ok(ids) => found.extend(ids),
                 Err(err) => {
                     tracing::info!(%account, %err, "searching the server");
                     failed = Some(err);
                 }
             }
-            self.on_demand.used(account, &session);
         }
         // One server that answered is enough; all failing is an error.
         if found.is_empty()
@@ -92,10 +113,12 @@ impl Daemon {
         if folders.is_empty() {
             return Ok(Vec::new());
         }
+        let deadline = Instant::now() + DEADLINE;
+        let mut found = Vec::new();
         let mut connection = session.connection.lock().await;
         // A kept connection may have been closed by the server meanwhile:
         // then once more on a new one.
-        let mut result = Ok(None);
+        let mut result = Ok(true);
         for _ in 0..2 {
             let fresh = connection
                 .as_ref()
@@ -104,7 +127,25 @@ impl Daemon {
                 *connection = Some(self.connect_on_demand(account).await?);
             }
             let mut handle = connection.clone().expect("connected above");
-            result = server_search::search(&mut handle, &folders, criterion).await;
+            let searched = future::or(
+                async {
+                    Some(server_search::search(&mut handle, &folders, criterion, &mut found).await)
+                },
+                async {
+                    Timer::at(deadline).await;
+                    None
+                },
+            )
+            .await;
+            let Some(searched) = searched else {
+                // A slow server: keep what its folders found so far. The
+                // connection is mid-command, so it is not kept.
+                tracing::info!(%account, "server search stopped at its time limit");
+                *connection = None;
+                result = Ok(true);
+                break;
+            };
+            result = searched;
             if !result.as_ref().is_err_and(katna_sync::Error::is_fatal) {
                 break;
             }
@@ -114,12 +155,40 @@ impl Daemon {
             }
         }
         drop(connection);
-        let found = result
-            .map_err(|err| CommandError::Failed(format!("the mail server did not search ({err})")))?
-            .unwrap_or_default();
+        if let Err(err) = result
+            && found.is_empty()
+        {
+            return Err(CommandError::Failed(format!(
+                "the mail server did not search ({err})"
+            )));
+        }
         let store = Store::open(&self.paths, Mode::ReadOnly)?;
         Ok(server_search::not_downloaded(&store, &found, LIMIT)?)
     }
+}
+
+/// Runs `futures` together; their outputs in the same order.
+async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {
+    let mut futures: Vec<Pin<Box<F>>> = futures.into_iter().map(Box::pin).collect();
+    let mut outputs: Vec<Option<F::Output>> = futures.iter().map(|_| None).collect();
+    future::poll_fn(|cx| {
+        let mut pending = false;
+        for (future, output) in futures.iter_mut().zip(outputs.iter_mut()) {
+            if output.is_none() {
+                match future.as_mut().poll(cx) {
+                    Poll::Ready(value) => *output = Some(value),
+                    Poll::Pending => pending = true,
+                }
+            }
+        }
+        if pending {
+            Poll::Pending
+        } else {
+            Poll::Ready(())
+        }
+    })
+    .await;
+    outputs.into_iter().flatten().collect()
 }
 
 /// A search box query in the terms servers search by.
@@ -177,6 +246,17 @@ pub fn criterion(query: &Query) -> Criterion {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn joins_in_order() {
+        let slow = async {
+            Timer::after(Duration::from_millis(30)).await;
+            1
+        };
+        let fast = async { 2 };
+        let futures: Vec<Pin<Box<dyn Future<Output = i32>>>> = vec![Box::pin(slow), Box::pin(fast)];
+        assert_eq!(smol::block_on(join_all(futures)), [1, 2]);
+    }
 
     #[test]
     fn queries_become_criteria() {

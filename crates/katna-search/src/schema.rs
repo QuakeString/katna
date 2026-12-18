@@ -229,7 +229,10 @@ mod tests {
             ["kenneth", "lay", "enron", "com"]
         );
         assert_eq!(tokens("Café crème"), ["cafe", "creme"]);
-        assert_eq!(tokens("01_Scope_of_Work.pdf"), ["1", "scope", "of", "work", "pdf"]);
+        assert_eq!(
+            tokens("01_Scope_of_Work.pdf"),
+            ["1", "scope", "of", "work", "pdf"]
+        );
         assert!(tokens(&"x".repeat(100)).is_empty());
     }
 

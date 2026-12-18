@@ -207,9 +207,12 @@ fn folder_matches(path: &str, role: Option<FolderRole>, name: &str) -> bool {
 }
 
 /// The folders of `account` to search for `criterion`, as `(id, path)`:
-/// the ones holding mail not downloaded, most first, at most
-/// [`MAX_FOLDERS`]. Trash and Junk only when `in:` names them; none when
-/// an `in:` sits where no server search can say it.
+/// the ones holding mail not downloaded, Inbox and Sent first, then the
+/// rest with the most first, at most [`MAX_FOLDERS`]. Trash and Junk only
+/// when `in:` names them; none when an `in:` sits where no server search
+/// can say it. Without `in:`, a folder of every message (Gmail's All
+/// Mail) is searched alone: it holds the mail of every other folder, and
+/// each folder searched costs the server a scan.
 pub fn folders(
     store: &Store,
     account: AccountId,
@@ -224,7 +227,7 @@ pub fn folders(
         .into_iter()
         .map(|f| (f.id, (f.path, f.role)))
         .collect();
-    Ok(store
+    let mut chosen: Vec<(FolderId, (String, Option<FolderRole>))> = store
         .folders_not_downloaded(account)?
         .into_iter()
         .filter_map(|(id, _)| Some((id, known.remove(&id)?)))
@@ -235,29 +238,47 @@ pub fn folders(
                 wanted.iter().all(|name| folder_matches(path, *role, name))
             }
         })
+        .collect();
+    if wanted.is_empty()
+        && let Some(all) = chosen
+            .iter()
+            .position(|(_, (_, role))| *role == Some(FolderRole::All))
+    {
+        chosen = vec![chosen.swap_remove(all)];
+    }
+    // Stable: the rest keep their most-first order.
+    chosen.sort_by_key(|(_, (_, role))| match role {
+        Some(FolderRole::Inbox) => 0,
+        Some(FolderRole::Sent) => 1,
+        _ => 2,
+    });
+    Ok(chosen
+        .into_iter()
         .take(MAX_FOLDERS)
         .map(|(id, (path, _))| (id, path))
         .collect())
 }
 
-/// Searches each of `folders` for `criterion`: the UIDs found in each.
-/// `None` when the server cannot say the search.
+/// Searches each of `folders` for `criterion`, adding the UIDs found in
+/// each to `found` as it goes, so that what was found stays when the
+/// search is given up part way. `false` when the server cannot say the
+/// search.
 pub async fn search<B: MailBackend>(
     backend: &mut B,
     folders: &[(FolderId, String)],
     criterion: &Criterion,
-) -> Result<Option<Vec<(FolderId, Vec<u32>)>>> {
-    let mut found = Vec::new();
+    found: &mut Vec<(FolderId, Vec<u32>)>,
+) -> Result<bool> {
     for (id, path) in folders {
         backend.select(path).await?;
         let Some(uids) = backend.search(criterion).await? else {
-            return Ok(None);
+            return Ok(false);
         };
         if !uids.is_empty() {
             found.push((*id, uids));
         }
     }
-    Ok(Some(found))
+    Ok(true)
 }
 
 /// Of the messages `found` in their folders, the ones not downloaded,
@@ -342,5 +363,81 @@ mod tests {
             "sent"
         ));
         assert!(!folder_matches("INBOX", Some(FolderRole::Inbox), "sent"));
+    }
+
+    fn add_folder(
+        batch: &mut katna_store::MailBatch<'_>,
+        account: AccountId,
+        path: &str,
+        role: Option<FolderRole>,
+        count: u32,
+    ) -> FolderId {
+        use katna_store::{MessageFlags, RemoteMessage};
+        let folder = batch.upsert_folder(account, path, role).unwrap();
+        for uid in 1..=count {
+            let id = format!("{path}-{uid}@example.org");
+            let message = RemoteMessage {
+                uid,
+                message_id_hdr: Some(&id),
+                subject: Some("x"),
+                date: Some(1_790_000_000),
+                size: 10,
+                flags: MessageFlags::empty(),
+                keywords: &[],
+                has_attachments: false,
+                list_id: None,
+                participants: &[],
+                in_reply_to: None,
+                references: &[],
+                gm_thread_id: None,
+                gm_msgid: None,
+                category: None,
+                attachments: &[],
+            };
+            batch.add_remote_message(account, folder, &message).unwrap();
+        }
+        folder
+    }
+
+    #[test]
+    fn searches_all_mail_alone_and_inbox_first() {
+        use katna_core::{AccountKind, Paths};
+        use katna_store::Mode;
+
+        let tmp = tempfile::tempdir().unwrap();
+        let mut store = Store::open(&Paths::with_root(tmp.path()), Mode::ReadWrite).unwrap();
+        let account = store
+            .add_account(AccountKind::Imap, "Work", "ada@example.org")
+            .unwrap()
+            .id;
+        let mut batch = store.mail_batch().unwrap();
+        let projects = add_folder(&mut batch, account, "Projects", None, 5);
+        let inbox = add_folder(&mut batch, account, "INBOX", Some(FolderRole::Inbox), 1);
+        let sent = add_folder(&mut batch, account, "Sent", Some(FolderRole::Sent), 2);
+        add_folder(&mut batch, account, "Trash", Some(FolderRole::Trash), 9);
+        batch.commit().unwrap();
+        let words = text(Field::Any, "budget");
+        let ids = |store: &Store, criterion: &Criterion| -> Vec<FolderId> {
+            folders(store, account, criterion)
+                .unwrap()
+                .into_iter()
+                .map(|(id, _)| id)
+                .collect()
+        };
+        assert_eq!(ids(&store, &words), [inbox, sent, projects]);
+
+        let mut batch = store.mail_batch().unwrap();
+        let all = add_folder(
+            &mut batch,
+            account,
+            "[Gmail]/All Mail",
+            Some(FolderRole::All),
+            3,
+        );
+        batch.commit().unwrap();
+        assert_eq!(ids(&store, &words), [all]);
+        // `in:` still searches the folder it names.
+        let in_sent = Criterion::And(vec![Criterion::In("sent".into()), words.clone()]);
+        assert_eq!(ids(&store, &in_sent), [sent]);
     }
 }

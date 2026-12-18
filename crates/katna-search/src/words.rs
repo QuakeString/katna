@@ -317,6 +317,11 @@ mod tests {
         while stream.advance() {
             out.push(stream.token().text.clone());
         }
-        assert_eq!(out, ["1", "scope", "of", "work", "0", "0", "007a", "2026", "0", "5"]);
+        assert_eq!(
+            out,
+            [
+                "1", "scope", "of", "work", "0", "0", "007a", "2026", "0", "5"
+            ]
+        );
     }
 }

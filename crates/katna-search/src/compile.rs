@@ -205,7 +205,11 @@ fn text_query(ctx: Ctx<'_>, field: TextField, text: &str, prefix: bool) -> Boxed
                 fields.to,
                 fields.cc,
                 fields.bcc,
-                if file_names { fields.attachment } else { fields.from },
+                if file_names {
+                    fields.attachment
+                } else {
+                    fields.from
+                },
             ];
             targets
                 .iter()
