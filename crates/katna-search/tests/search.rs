@@ -523,3 +523,70 @@ fn finds_words_inside_unspaced_sentences() {
     assert_eq!(q("budget"), ["English"]);
     assert_eq!(q("meetings"), ["English"]);
 }
+
+/// Mail whose body is not downloaded is found by the attachment names its
+/// structure gives, numbered parts by the number as said (`1` for `01`),
+/// and names with a typo.
+#[test]
+fn finds_mail_not_downloaded_by_attachment_names() {
+    use katna_core::AccountKind;
+    use katna_store::{FolderRole, MessageFlags, NewAttachment, RemoteMessage};
+
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = Paths::with_root(tmp.path());
+    let mut store = Store::open(&paths, Mode::ReadWrite).unwrap();
+    let account = store
+        .add_account(AccountKind::Imap, "Work", "ada@example.org")
+        .unwrap()
+        .id;
+    let attachments = [
+        NewAttachment {
+            part: "2",
+            mime: "application/pdf",
+            filename: Some("01_Scope_of_Work.pdf"),
+            size: 51_200,
+        },
+        NewAttachment {
+            part: "3",
+            mime: "application/vnd.ms-excel",
+            filename: Some("BOQ-rev2.xlsx"),
+            size: 9_000,
+        },
+    ];
+    let mut batch = store.mail_batch().unwrap();
+    let inbox = batch
+        .upsert_folder(account, "INBOX", Some(FolderRole::Inbox))
+        .unwrap();
+    let message = RemoteMessage {
+        uid: 1,
+        message_id_hdr: Some("1@example.org"),
+        subject: Some("Tender documents"),
+        date: Some(1_790_000_000),
+        size: 70_000,
+        flags: MessageFlags::empty(),
+        keywords: &[],
+        has_attachments: true,
+        list_id: None,
+        participants: &[],
+        in_reply_to: None,
+        references: &[],
+        gm_thread_id: None,
+        gm_msgid: None,
+        category: None,
+        attachments: &attachments,
+    };
+    batch.add_remote_message(account, inbox, &message).unwrap();
+    batch.commit().unwrap();
+
+    let index = SearchIndex::open(&paths.index_dir()).unwrap();
+    let stats = index.update(&store, &small_options(), |_| {}).unwrap();
+    assert_eq!((stats.indexed, stats.without_text), (1, 1));
+    let q = |query: &str| subjects(&index, &store, query);
+    assert_eq!(q("scope of work"), ["Tender documents"]);
+    assert_eq!(q("1 scope of work"), ["Tender documents"]);
+    assert_eq!(q("01_scope_of_work"), ["Tender documents"]);
+    assert_eq!(q("filename:boq"), ["Tender documents"]);
+    // A typo in an attachment name.
+    assert_eq!(q("socpe"), ["Tender documents"]);
+    assert_eq!(q("2 scope"), Vec::<String>::new());
+}

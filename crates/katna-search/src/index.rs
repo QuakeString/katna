@@ -414,7 +414,9 @@ impl SearchIndex {
         stats: &mut UpdateStats,
         mut next: impl FnMut(&Store) -> Result<Vec<StoredMessage>>,
     ) -> Result<u64> {
-        type Batch = Vec<(StoredMessage, Option<Vec<u8>>)>;
+        /// A message with its raw form, or else the attachment names its
+        /// structure gives, so mail not downloaded is found by them too.
+        type Batch = Vec<(StoredMessage, Result<Vec<u8>, Vec<String>>)>;
         let threads = options.parse_threads.max(1);
         let (sender, receiver) = mpsc::sync_channel::<Batch>(threads * 2);
         let receiver = Mutex::new(receiver);
@@ -434,7 +436,14 @@ impl SearchIndex {
                             break;
                         };
                         for (message, raw) in batch {
-                            let text = raw.as_deref().map(document::message_text);
+                            let text = match raw {
+                                Ok(raw) => Some(document::message_text(&raw)),
+                                Err(names) if names.is_empty() => None,
+                                Err(attachment_names) => Some(MessageText {
+                                    body: String::new(),
+                                    attachment_names,
+                                }),
+                            };
                             let doc = document::build(fields, &message, text.as_ref());
                             match writer.add_document(doc) {
                                 Ok(_) => {
@@ -464,9 +473,17 @@ impl SearchIndex {
                             Some(hash) => store.blobs().get(hash)?,
                             None => None,
                         };
-                        if raw.is_none() {
-                            without_text += 1;
-                        }
+                        let raw = match raw {
+                            Some(raw) => Ok(raw),
+                            None => {
+                                without_text += 1;
+                                Err(if message.has_attachments {
+                                    store.attachment_names(message.id)?
+                                } else {
+                                    Vec::new()
+                                })
+                            }
+                        };
                         batch.push((message, raw));
                     }
                     if sender.send(batch).is_err() || failure.lock().map_or(true, |f| f.is_some()) {

@@ -14,12 +14,14 @@ use tantivy::tokenizer::{
     TokenizerManager,
 };
 
-use crate::words::WordTokenizer;
+use crate::words::{LeadingZeros, WordTokenizer};
 
 /// Version of the schema and of what the indexer puts into it. Raise it when
 /// either changes; an index with another version must be rebuilt.
 /// 3: Thai, Lao, Khmer and Burmese split into words.
-pub const SCHEMA_VERSION: u32 = 3;
+/// 4: numbers without leading zeros; attachment names of mail not
+/// downloaded, from its structure.
+pub const SCHEMA_VERSION: u32 = 4;
 
 /// Name of the tokenizer of the text fields that match words as written.
 pub const TOKENIZER: &str = "katna";
@@ -159,12 +161,14 @@ pub fn build_schema() -> Schema {
 
 /// The analyzer of the text fields as written: Unicode words (Thai, Lao,
 /// Khmer and Burmese split with dictionaries), lower-cased and folded to
-/// ASCII (`café` finds `cafe`).
+/// ASCII (`café` finds `cafe`), numbers without leading zeros (`01`
+/// finds `1`).
 pub fn analyzer() -> TextAnalyzer {
     TextAnalyzer::builder(WordTokenizer::default())
         .filter(RemoveLongFilter::limit(MAX_TOKEN_BYTES))
         .filter(LowerCaser)
         .filter(AsciiFoldingFilter)
+        .filter(LeadingZeros)
         .build()
 }
 
@@ -176,6 +180,7 @@ pub fn stem_analyzer() -> TextAnalyzer {
         .filter(RemoveLongFilter::limit(MAX_TOKEN_BYTES))
         .filter(LowerCaser)
         .filter(AsciiFoldingFilter)
+        .filter(LeadingZeros)
         .filter(Stemmer::new(Language::English))
         .build()
 }
@@ -224,6 +229,7 @@ mod tests {
             ["kenneth", "lay", "enron", "com"]
         );
         assert_eq!(tokens("Café crème"), ["cafe", "creme"]);
+        assert_eq!(tokens("01_Scope_of_Work.pdf"), ["1", "scope", "of", "work", "pdf"]);
         assert!(tokens(&"x".repeat(100)).is_empty());
     }
 

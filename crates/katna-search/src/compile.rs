@@ -22,8 +22,9 @@ type Boxed = Box<dyn TantivyQuery>;
 pub enum Fuzziness {
     /// Words match only as written (and their other forms).
     Exact,
-    /// Names in From, To, Cc and Bcc also match with a typo or two, since
-    /// names are what people misspell and misremember. The default.
+    /// Names in From, To, Cc and Bcc, and attachment file names, also
+    /// match with a typo or two, since names are what people misspell and
+    /// misremember. The default.
     #[default]
     Names,
     /// Every free-text field matches with typos: the fallback when nothing
@@ -196,7 +197,16 @@ fn text_query(ctx: Ctx<'_>, field: TextField, text: &str, prefix: bool) -> Boxed
         _ if words.len() != 1 => Vec::new(),
         Fuzziness::Exact => Vec::new(),
         Fuzziness::Names => {
-            let names = [fields.from, fields.to, fields.cc, fields.bcc];
+            // File name words of four letters or fewer are mostly
+            // extensions (`xls`, `xlsx`), which must match as written.
+            let file_names = words[0].chars().count() > 4;
+            let names = [
+                fields.from,
+                fields.to,
+                fields.cc,
+                fields.bcc,
+                if file_names { fields.attachment } else { fields.from },
+            ];
             targets
                 .iter()
                 .copied()

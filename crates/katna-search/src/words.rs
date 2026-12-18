@@ -19,7 +19,7 @@ use icu_segmenter::provider::{
     SegmenterDictionaryAutoV1, SegmenterDictionaryExtendedV1,
 };
 use icu_segmenter::{WordSegmenter, options::WordBreakOptions};
-use tantivy::tokenizer::{Token, TokenStream, Tokenizer};
+use tantivy::tokenizer::{Token, TokenFilter, TokenStream, Tokenizer};
 
 /// Splits text into words; see the module documentation.
 #[derive(Clone, Default)]
@@ -112,6 +112,70 @@ impl TokenStream for WordTokenStream<'_> {
     fn token_mut(&mut self) -> &mut Token {
         self.token
     }
+}
+
+/// Drops the leading zeros of numbers, so `01` and `1` are the same word:
+/// file names number their parts (`01_scope_of_work.pdf`) and people
+/// search for the number as they say it (`1 scope of work`). A number of
+/// zeros only keeps one (`0`).
+#[derive(Clone, Copy, Default)]
+pub struct LeadingZeros;
+
+impl TokenFilter for LeadingZeros {
+    type Tokenizer<T: Tokenizer> = LeadingZerosFilter<T>;
+
+    fn transform<T: Tokenizer>(self, tokenizer: T) -> LeadingZerosFilter<T> {
+        LeadingZerosFilter(tokenizer)
+    }
+}
+
+/// The tokenizer of [`LeadingZeros`].
+#[derive(Clone)]
+pub struct LeadingZerosFilter<T>(T);
+
+impl<T: Tokenizer> Tokenizer for LeadingZerosFilter<T> {
+    type TokenStream<'a> = LeadingZerosStream<T::TokenStream<'a>>;
+
+    fn token_stream<'a>(&'a mut self, text: &'a str) -> Self::TokenStream<'a> {
+        LeadingZerosStream(self.0.token_stream(text))
+    }
+}
+
+/// The token stream of [`LeadingZeros`].
+pub struct LeadingZerosStream<S>(S);
+
+impl<S: TokenStream> TokenStream for LeadingZerosStream<S> {
+    fn advance(&mut self) -> bool {
+        if !self.0.advance() {
+            return false;
+        }
+        let text = &mut self.0.token_mut().text;
+        let zeros = without_leading_zeros(text);
+        if zeros > 0 {
+            text.drain(..zeros);
+        }
+        true
+    }
+
+    fn token(&self) -> &Token {
+        self.0.token()
+    }
+
+    fn token_mut(&mut self) -> &mut Token {
+        self.0.token_mut()
+    }
+}
+
+/// How many leading zeros of `word` [`LeadingZeros`] drops: none unless
+/// it is all ASCII digits, and never its last digit.
+pub fn without_leading_zeros(word: &str) -> usize {
+    if word.len() < 2 || !word.bytes().all(|b| b.is_ascii_digit()) {
+        return 0;
+    }
+    word.bytes()
+        .take(word.len() - 1)
+        .take_while(|&b| b == b'0')
+        .count()
 }
 
 /// Whether `c` belongs to Thai, Lao, Myanmar (Burmese) or Khmer, the scripts
@@ -241,5 +305,18 @@ mod tests {
         assert!(texts.contains(&"ไทย"), "{texts:?}");
         let positions: Vec<usize> = words.iter().map(|(_, position)| *position).collect();
         assert_eq!(positions, (0..words.len()).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn numbers_lose_leading_zeros() {
+        let mut analyzer = TextAnalyzer::builder(WordTokenizer::default())
+            .filter(LeadingZeros)
+            .build();
+        let mut stream = analyzer.token_stream("01_scope_of_work 000 0 007a 2026 0.5");
+        let mut out = Vec::new();
+        while stream.advance() {
+            out.push(stream.token().text.clone());
+        }
+        assert_eq!(out, ["1", "scope", "of", "work", "0", "0", "007a", "2026", "0", "5"]);
     }
 }
