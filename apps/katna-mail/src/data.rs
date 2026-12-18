@@ -2225,20 +2225,40 @@ pub fn search_snippets(
             .zip(snippets)
             .filter(|(_, snippet)| !snippet.highlights.is_empty())
             .map(|(id, snippet)| {
-                (
-                    *id,
-                    snippet
-                        .text
-                        .split_whitespace()
-                        .collect::<Vec<_>>()
-                        .join(" "),
-                )
+                let first = snippet.highlights.first().map_or(0, |range| range.start);
+                (*id, from_near(&snippet.text, first))
             })
             .collect(),
         Err(err) => {
             tracing::warn!("search previews: {err}");
             HashMap::new()
         }
+    }
+}
+
+/// `text` on one line, starting a few words before byte `at` with "…"
+/// when `at` is far in, so the match shows on a line cut at the right.
+fn from_near(text: &str, at: usize) -> String {
+    const BEFORE: usize = 24;
+    let mut start = 0;
+    if at > BEFORE + 8 {
+        let mut cut = at - BEFORE;
+        while !text.is_char_boundary(cut) {
+            cut -= 1;
+        }
+        // The start of the next word.
+        start = text[cut..at]
+            .find(char::is_whitespace)
+            .map_or(cut, |space| cut + space);
+    }
+    let line = text[start..]
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    if start > 0 {
+        format!("…{line}")
+    } else {
+        line
     }
 }
 
@@ -2266,6 +2286,15 @@ mod tests {
 
     const RAW: &[u8] = b"From: Ada <ada@example.org>\r\nTo: bob@example.net\r\n\
 Subject: Budget\r\nDate: Mon, 14 May 2001 16:39:00 +0000\r\n\r\nThe budget is final.\r\n";
+
+    #[test]
+    fn previews_start_near_the_match() {
+        let text =
+            "Hello Mozammel,\n\nThank you for the call yesterday. Please find the scope of work.";
+        let at = text.find("scope").unwrap();
+        assert_eq!(from_near(text, at), "…Please find the scope of work.");
+        assert_eq!(from_near("The scope", 4), "The scope");
+    }
 
     #[test]
     fn flag_changes_touch_only_what_changes() {

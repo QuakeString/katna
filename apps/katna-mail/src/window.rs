@@ -2819,7 +2819,14 @@ impl MailWindow {
                 .spawn(async move { data::search_snippets(&paths, &index, &text, now, &hits) })
                 .await;
             this.update(cx, |this, cx| {
+                if snippets.is_empty() && this.search_snippets.is_empty() {
+                    return;
+                }
                 this.search_snippets = snippets;
+                // The list keeps its lines drawn until told.
+                let files_menu = this.files_menu;
+                this.reset_list(true);
+                this.files_menu = files_menu;
                 cx.notify();
             })
             .ok();

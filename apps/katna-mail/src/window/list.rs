@@ -3218,7 +3218,7 @@ impl MailWindow {
         let chips: Vec<_> = files[..shown]
             .iter()
             .enumerate()
-            .map(|(n, f)| chip(n, *f))
+            .map(|(n, f)| chip(n, f))
             .collect();
         let more = (!rest.is_empty()).then(|| {
             let open = self.files_menu == Some(key);
