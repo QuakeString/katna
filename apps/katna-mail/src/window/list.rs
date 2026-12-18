@@ -3542,8 +3542,10 @@ fn marked_runs(
     marks: &[Range<usize>],
     th: &Theme,
 ) -> Vec<(Range<usize>, HighlightStyle)> {
+    // Full-strength text, so a dim preview's match reads on the marker.
     let marked = HighlightStyle {
         background_color: Some(rgba(th.search_mark()).into()),
+        color: Some(rgba(th.text).into()),
         ..style
     };
     let mut runs = Vec::new();

@@ -919,7 +919,7 @@ from or adds to the sketch above:
 - **Marks in results.** `katna_search::Marker` finds the words a search
   matched in any short text (as written, other forms, the word being
   typed, near matches); the list marks them in the subject, the preview
-  and attachment names with a soft accent tint (`Theme::search_mark`),
+  and attachment names with a yellow highlighter marker (`Theme::search_mark`),
   neighbouring words joined into one mark. The first 60 results' previews
   are taken from where the body matched (`SearchIndex::snippets`).
 - **Did you mean.** `SearchIndex::suggest` rewrites the typed text with

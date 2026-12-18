@@ -236,11 +236,15 @@ impl Theme {
         if self.dark { 0x8ab4f8ff } else { 0x1a73e8ff }
     }
 
-    /// Behind words a search matched, where results show them: a soft
-    /// tint of the accent.
+    /// Behind words a search matched, where results show them: a
+    /// highlighter-pen yellow, solid in light colors, see-through in dark.
     pub fn search_mark(&self) -> u32 {
-        use crate::tokens::state::{MARK, MARK_DARK};
-        fade(self.accent, if self.dark { MARK_DARK } else { MARK })
+        use crate::tokens::state::MARK_DARK;
+        if self.dark {
+            fade(0xfdd663ff, MARK_DARK)
+        } else {
+            0xffe08aff
+        }
     }
 
     /// A line `t` of the outline's strength, never stronger than
