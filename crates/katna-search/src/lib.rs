@@ -27,6 +27,7 @@ mod suggest;
 mod words;
 
 pub use error::{Error, Result};
+pub use highlight::Marker;
 pub use index::{
     Hit, IndexOptions, IndexState, SearchIndex, SearchOptions, SearchResults, Snippet, Sort,
     UpdateStats,

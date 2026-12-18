@@ -2194,6 +2194,74 @@ pub fn search(
     Ok((run(text)?, None))
 }
 
+/// How many of a search's first results get a preview from where the
+/// match is in the body: about a screenful and a half.
+const SEARCH_SNIPPETS: usize = 60;
+
+/// The previews of the first of `hits` whose bodies match `text`: the part
+/// of the body around the words found, in place of its start. Messages not
+/// downloaded, or matched elsewhere than the body, are left out.
+pub fn search_snippets(
+    paths: &Paths,
+    index: &SearchIndex,
+    text: &str,
+    now: i64,
+    hits: &[MessageId],
+) -> HashMap<MessageId, String> {
+    let Ok(query) = Query::parse_as_you_type(text, now) else {
+        return HashMap::new();
+    };
+    let hits = &hits[..hits.len().min(SEARCH_SNIPPETS)];
+    let snippets = Store::open(paths, Mode::ReadOnly)
+        .map_err(|err| err.to_string())
+        .and_then(|store| {
+            index
+                .snippets(&store, &query, hits, 160)
+                .map_err(|err| err.to_string())
+        });
+    match snippets {
+        Ok(snippets) => hits
+            .iter()
+            .zip(snippets)
+            .filter(|(_, snippet)| !snippet.highlights.is_empty())
+            .map(|(id, snippet)| {
+                let first = snippet.highlights.first().map_or(0, |range| range.start);
+                (*id, from_near(&snippet.text, first))
+            })
+            .collect(),
+        Err(err) => {
+            tracing::warn!("search previews: {err}");
+            HashMap::new()
+        }
+    }
+}
+
+/// `text` on one line, starting a few words before byte `at` with "…"
+/// when `at` is far in, so the match shows on a line cut at the right.
+fn from_near(text: &str, at: usize) -> String {
+    const BEFORE: usize = 24;
+    let mut start = 0;
+    if at > BEFORE + 8 {
+        let mut cut = at - BEFORE;
+        while !text.is_char_boundary(cut) {
+            cut -= 1;
+        }
+        // The start of the next word.
+        start = text[cut..at]
+            .find(char::is_whitespace)
+            .map_or(cut, |space| cut + space);
+    }
+    let line = text[start..]
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    if start > 0 {
+        format!("…{line}")
+    } else {
+        line
+    }
+}
+
 /// Which of `copies` setting `flag` to `on` changes: the ones not in that
 /// state yet. Undo sets the opposite on exactly these, so it restores the
 /// copies as they were.
@@ -2218,6 +2286,15 @@ mod tests {
 
     const RAW: &[u8] = b"From: Ada <ada@example.org>\r\nTo: bob@example.net\r\n\
 Subject: Budget\r\nDate: Mon, 14 May 2001 16:39:00 +0000\r\n\r\nThe budget is final.\r\n";
+
+    #[test]
+    fn previews_start_near_the_match() {
+        let text =
+            "Hello Mozammel,\n\nThank you for the call yesterday. Please find the scope of work.";
+        let at = text.find("scope").unwrap();
+        assert_eq!(from_near(text, at), "…Please find the scope of work.");
+        assert_eq!(from_near("The scope", 4), "The scope");
+    }
 
     #[test]
     fn flag_changes_touch_only_what_changes() {

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+title = "Smarter search"
+text = """
+Search now finds attachments by name in all your mail, even mail not
+downloaded yet: "1 scope of work" finds 01_Scope_of_Work.pdf, and small
+typos still match. The words found are marked in each result's subject,
+preview and attachment names, and searching the mail server asks all your
+accounts at once and shows what it found within 20 seconds.
+"""

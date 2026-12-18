@@ -812,6 +812,12 @@ Free text that matches an organization name or alias is expanded to
    Uses IMAP `SEARCH`, Gmail `X-GM-RAW`, JMAP `Email/query`. Results show
    in a separate "More results on server" section. The server returns IDs;
    metadata is already local, so results render and rank instantly.
+   Every account's server is asked at once. Gmail searches All Mail
+   alone (it holds every label's mail; each folder searched is another
+   server scan); other servers Inbox and Sent first, then the folders with
+   the most mail not downloaded. An account stops after 20 s with what
+   its folders found so far, since some servers scan a big folder's every
+   message per search.
 3. Messages found on the server are downloaded and indexed.
 
 Results replace the list and close the open conversation. The list, its
@@ -902,8 +908,20 @@ from or adds to the sketch above:
   tells the app to say so. Words that exist as typed never match near
   words, which keeps correctly spelled searches as fast as before (within
   noise on the synthetic corpus); a misspelled search costs about as much
-  as a correct one (4–25 ms p50 on the synthetic corpus). Snippets do not
-  highlight near matches yet.
+  as a correct one (4–25 ms p50 on the synthetic corpus). File name words
+  of five letters or more also match with typos (`socpe` finds
+  `Scope.pdf`); shorter ones are mostly extensions and match as written.
+- **Numbers and file names.** Words split at `_`, `-` and `.`, and numbers
+  lose leading zeros (`01` is `1`), so `1 scope of work` finds
+  `01_Scope_of_Work.pdf`. Attachment names come from the downloaded
+  message, or for mail not downloaded from the structure the server sent
+  (`attachment` table), so they are searchable in all mail.
+- **Marks in results.** `katna_search::Marker` finds the words a search
+  matched in any short text (as written, other forms, the word being
+  typed, near matches); the list marks them in the subject, the preview
+  and attachment names with a yellow highlighter marker (`Theme::search_mark`),
+  neighbouring words joined into one mark. The first 60 results' previews
+  are taken from where the body matched (`SearchIndex::snippets`).
 - **Did you mean.** `SearchIndex::suggest` rewrites the typed text with
   each word that is not in the mail as typed (four or more letters) swapped
   for the nearest word that is: fewest typos, then the same first letter
