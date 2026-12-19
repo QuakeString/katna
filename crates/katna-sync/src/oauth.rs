@@ -71,7 +71,10 @@ pub const GOOGLE_CONTACTS: &str = "https://www.googleapis.com/auth/contacts";
 pub const MICROSOFT_CONTACTS: &str = "https://graph.microsoft.com/Contacts.ReadWrite";
 
 /// Google's CardDAV server, the way to contacts when the People API is
-/// not available ([`crate::carddav`]).
+/// not available ([`crate::carddav`]). No longer asked for at sign-in
+/// (Google's verification wants only scopes the app can show in use, and
+/// the People API is always on for Katna's client); a sign-in that granted
+/// it before still uses it.
 pub const GOOGLE_CARDDAV: &str = "https://www.googleapis.com/auth/carddav";
 
 /// Google's "Other contacts": people the user mailed but never saved,
@@ -274,14 +277,14 @@ impl Provider {
                 client_secret: katna_core::ids::GOOGLE_OAUTH_CLIENT_SECRET.into(),
                 // Full IMAP and SMTP, the files Katna puts in Drive for
                 // large attachments, the whole Drive for Files,
-                // the calendars, the contacts (People API, other
-                // contacts, CardDAV), the task lists, the meetings Katna
+                // the calendars, the contacts (People API and other
+                // contacts), the task lists, the meetings Katna
                 // makes, the Gmail filters it makes for mail rules, and
                 // who signed in (address, name, picture) in the ID token.
                 scope: format!(
                     "{GOOGLE_MAIL} {GOOGLE_DRIVE_FILE} {GOOGLE_DRIVE} {GOOGLE_CALENDAR} \
-                     {GOOGLE_CONTACTS} {GOOGLE_OTHER_CONTACTS} {GOOGLE_CARDDAV} \
-                     {GOOGLE_TASKS} {GOOGLE_MEET} {GOOGLE_GMAIL_SETTINGS} \
+                     {GOOGLE_CONTACTS} {GOOGLE_OTHER_CONTACTS} {GOOGLE_TASKS} \
+                     {GOOGLE_MEET} {GOOGLE_GMAIL_SETTINGS} \
                      openid email profile"
                 ),
                 consent: String::new(),
