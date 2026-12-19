@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+title = "Copy an address in one click"
+text = """
+In a chat's list of people and on a person's card, a small copy button
+shows beside their address when you point at it, so a long address cut
+short is still copied whole. Right-click someone in the list to copy their
+address, or their name and address, open their card or send them an email;
+right-click the address on a card to copy it too.
+"""
