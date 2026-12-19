@@ -83,7 +83,7 @@ Principles:
 ## 3. Repository and crate layout
 
 One Cargo workspace (monorepo) for all apps, shared crates and the server.
-Repository: `github.com/QuakeString/katna` (renamed from `katna-mail`).
+Repository: `github.com/QuakeString/katna_mail` (renamed from `katna` on 2026-12-19, and before that from `katna-mail`; GitHub redirects the old names, so installs built before the rename keep updating).
 
 ```
 katna/
@@ -6403,7 +6403,7 @@ Packaging (Flatpak, deb, rpm, AUR) starts from Phase 3; the
 Decided:
 
 - License: GPL-3.0-or-later (§22).
-- Repository: `QuakeString/katna`, one monorepo (§3); default branch `main`.
+- Repository: `QuakeString/katna_mail`, one monorepo (§3); default branch `main`.
 - App ID prefix: `in.invenia.katna` (domain `katna.invenia.in`); defined
   only in `katna_core::ids`.
 - Message storage: SQLite for metadata and compressed raw messages;

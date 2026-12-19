@@ -78,7 +78,7 @@ rustPlatform.buildRustPackage {
 
   meta = {
     description = "Katna Mail and the Katna background sync service";
-    homepage = "https://github.com/QuakeString/katna";
+    homepage = "https://github.com/QuakeString/katna_mail";
     license = lib.licenses.gpl3Plus;
     mainProgram = "katna-mail";
     platforms = [

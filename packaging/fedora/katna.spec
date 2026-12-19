@@ -16,7 +16,7 @@ Version:        %{katna_version}
 Release:        1%{?dist}
 Summary:        Katna Mail and the Katna background sync service
 License:        GPL-3.0-or-later
-URL:            https://github.com/QuakeString/katna
+URL:            https://github.com/QuakeString/katna_mail
 Source0:        katna.tar.gz
 ExclusiveArch:  x86_64 aarch64
 

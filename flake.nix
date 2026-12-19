@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Katna for Nix and NixOS (packaging/nix/package.nix):
 #
-#   nix run github:QuakeString/katna
-#   nix profile install github:QuakeString/katna
+#   nix run github:QuakeString/katna_mail
+#   nix profile install github:QuakeString/katna_mail
 #
 # See packaging/README.md, "Nix".
 {

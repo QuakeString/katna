@@ -11,7 +11,7 @@ edition = "2024"
 # (see rust-toolchain.toml); raise this deliberately when we need newer Rust.
 rust-version = "1.98"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/QuakeString/katna"
+repository = "https://github.com/QuakeString/katna_mail"
 publish = false
 
 [workspace.dependencies]

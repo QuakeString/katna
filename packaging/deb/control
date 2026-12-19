@@ -7,7 +7,7 @@ Depends: libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libxkbcommon-x11-0, libxcb1,
 Recommends: mesa-vulkan-drivers, gnome-keyring | kwalletmanager
 Section: mail
 Priority: optional
-Homepage: https://github.com/QuakeString/katna
+Homepage: https://github.com/QuakeString/katna_mail
 Description: Fast, local-first mail for Linux
  Katna Mail is a mail app written in Rust, with a Gmail-style look and
  KDE and GNOME integration. This package holds Katna Mail, katna-daemon,

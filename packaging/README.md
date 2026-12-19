@@ -63,7 +63,7 @@ draws the sources itself.
 
 CI builds the PKGBUILD on every push to `main`
 (`.github/workflows/arch-package.yml`) and puts the package on the
-[`arch-latest`](https://github.com/QuakeString/katna/releases/tag/arch-latest)
+[`arch-latest`](https://github.com/QuakeString/katna_mail/releases/tag/arch-latest)
 pre-release, which each build replaces. It is x86_64 only and not signed.
 Betas and stable releases are published the same way under their own
 releases (`docs/RELEASING.md`).
@@ -71,7 +71,7 @@ releases (`docs/RELEASING.md`).
 Install it once:
 
 ```sh
-curl -LO https://github.com/QuakeString/katna/releases/download/arch-latest/katna-git-x86_64.pkg.tar.zst
+curl -LO https://github.com/QuakeString/katna_mail/releases/download/arch-latest/katna-git-x86_64.pkg.tar.zst
 sudo pacman -U katna-git-x86_64.pkg.tar.zst
 ```
 
@@ -82,7 +82,7 @@ repository. Append this to `/etc/pacman.conf`, then run
 ```ini
 [katna]
 SigLevel = Optional TrustAll
-Server = https://github.com/QuakeString/katna/releases/download/arch-latest
+Server = https://github.com/QuakeString/katna_mail/releases/download/arch-latest
 ```
 
 Once installed, Katna Mail updates itself: About shows a newer build,
@@ -146,7 +146,7 @@ CI builds these on every push to `main`
 and tries it there: D-Bus starts `katna-daemon` for `katnactl status`, and
 Katna Mail opens a window (`ci/linux-package-test.sh`). Once CI on `main`
 has passed, they replace the files on the
-[`linux-latest`](https://github.com/QuakeString/katna/releases/tag/linux-latest)
+[`linux-latest`](https://github.com/QuakeString/katna_mail/releases/tag/linux-latest)
 pre-release, with a screenshot of each running. They are x86_64 only, not
 signed and in no store. Katna checks `linux-latest` for new builds: it
 updates the AppImage and the tarball itself, and for the others shows the
@@ -159,7 +159,7 @@ built from source by Fedora and Nix.
 ### Fedora
 
 ```sh
-sudo dnf install https://github.com/QuakeString/katna/releases/download/linux-latest/katna-x86_64.rpm
+sudo dnf install https://github.com/QuakeString/katna_mail/releases/download/linux-latest/katna-x86_64.rpm
 ```
 
 To build it yourself (Fedora's Rust must be at least the workspace's
@@ -180,7 +180,7 @@ rpmbuild -bb packaging/fedora/katna.spec \
 For Ubuntu 22.04 and later and Debian 12 and later:
 
 ```sh
-wget https://github.com/QuakeString/katna/releases/download/linux-latest/katna_amd64.deb
+wget https://github.com/QuakeString/katna_mail/releases/download/linux-latest/katna_amd64.deb
 sudo apt install ./katna_amd64.deb
 ```
 
@@ -193,8 +193,8 @@ package from the tarball, so it holds the same files under `/usr`.
 ### Nix
 
 ```sh
-nix run github:QuakeString/katna                # try it
-nix profile install github:QuakeString/katna    # install it
+nix run github:QuakeString/katna_mail                # try it
+nix profile install github:QuakeString/katna_mail    # install it
 ```
 
 Nix builds it from source (there is no binary cache yet), without the
