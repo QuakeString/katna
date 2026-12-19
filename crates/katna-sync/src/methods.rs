@@ -4,8 +4,9 @@
 //! (`docs/ARCHITECTURE.md` §18). Each kind of account has a best way, tried
 //! first, and others tried only when that one is not available:
 //!
-//! - Google sign-ins: Google's own APIs, then Google's CalDAV and CardDAV
-//!   (the same sign-in; for when an API is switched off).
+//! - Google sign-ins: Google's own APIs, then Google's CalDAV (the same
+//!   sign-in; for when an API is switched off). Google's CardDAV only for
+//!   sign-ins that granted its scope before Katna stopped asking for it.
 //! - Microsoft sign-ins: Microsoft Graph (Outlook.com has no CalDAV).
 //! - Password accounts (Yahoo, Zoho, iCloud, Fastmail, your own server…):
 //!   CalDAV and CardDAV, looked for on the provider's known server, the

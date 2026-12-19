@@ -1061,8 +1061,10 @@ and IMAP domains, read with `sync-collection` and `addressbook-multiget`
 (`katna_sync::{contacts, carddav}`; vCard 3.0/4.0 in `katna_dav::vcard`).
 Each account tries its best way first and the others when that one is not
 available (`katna_sync::methods`, `Data::Contacts`): a Google sign-in uses
-the People API, then Google's CardDAV server with the same token (scope
-`carddav`, CardDAV API enabled in the Cloud project); Outlook
+the People API, then Google's CardDAV server with the same token only if
+the sign-in granted scope `carddav`, which Katna no longer asks for (Dec
+2026, for Google's verification: the People API is always on for Katna's
+own client); Outlook
 has only Graph; a password account has CardDAV. The way that worked is
 remembered and replaces the account's address books from any other way.
 The daemon syncs 20 s after start, every 15 minutes, on Sync now and after
@@ -5013,7 +5015,8 @@ account and kind (`meta` rows, object `account`, plugin
 `sync-method:calendar|contacts|tasks`) and tried first for 7 days, after
 which the best way goes first again. A new sign-in forgets it. Network or
 server errors never switch ways. Google sign-ins: the Google API, then
-Google's CalDAV/CardDAV with the same token. Microsoft sign-ins: Graph
+Google's CalDAV with the same token (CardDAV only for older sign-ins
+that granted it). Microsoft sign-ins: Graph
 (Outlook.com has no CalDAV). Password accounts linked to a Zoho sign-in:
 Zoho Calendar's API for calendars, then CalDAV. Password accounts: CalDAV/CardDAV looked for
 on the provider's known server (Yahoo, Zoho by region, iCloud, Fastmail,
