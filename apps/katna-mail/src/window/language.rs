@@ -30,7 +30,8 @@ const ROW_HEIGHT: f32 = 56.0;
 const MENU_MAX_HEIGHT: f32 = 560.0;
 
 /// How to correct a translation, linked from a machine-drafted language.
-const TRANSLATION_GUIDE: &str = "https://github.com/QuakeString/katna/blob/main/i18n/README.md";
+const TRANSLATION_GUIDE: &str =
+    "https://github.com/QuakeString/katna_mail/blob/main/i18n/README.md";
 
 /// The open picker.
 pub(super) struct LanguagePicker {

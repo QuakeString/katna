@@ -11,7 +11,7 @@
                 "Email": "mklapetek@kde.org"
             }
         ],
-        "BugReportUrl": "https://github.com/QuakeString/katna/issues",
+        "BugReportUrl": "https://github.com/QuakeString/katna_mail/issues",
         "Category": "Date and Time",
         "Description": "Plasma's Digital Clock with your Katna events and tasks",
         "Description[af]": "Plasma se digitale horlosie met jou Katna-geleenthede en -take",

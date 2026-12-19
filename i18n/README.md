@@ -180,7 +180,7 @@ translated messages whose variables differ from English's.
 Either way, say whether you speak the language natively.
 
 - **An issue.** Open a
-  [Translation correction](https://github.com/QuakeString/katna/issues/new?template=translation-correction.yml)
+  [Translation correction](https://github.com/QuakeString/katna_mail/issues/new?template=translation-correction.yml)
   issue: the language, where in Katna the text is, what it says now, what
   it should say, and a screenshot if you have one. No files to find.
 - **A pull request.** Open your language's file on GitHub, for example

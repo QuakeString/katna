@@ -14,12 +14,12 @@
 > **Katna is in public beta.** It works every day on its author's desktop,
 > but it is young and you may meet bugs. Try it on an account you can
 > spare, keep your own backups, and please
-> [report what breaks](https://github.com/QuakeString/katna/issues).
+> [report what breaks](https://github.com/QuakeString/katna_mail/issues).
 
 <p align="center">
-  <a href="https://github.com/QuakeString/katna/actions/workflows/ci.yml"><img src="https://github.com/QuakeString/katna/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/QuakeString/katna/releases/tag/arch-latest"><img src="https://github.com/QuakeString/katna/actions/workflows/arch-package.yml/badge.svg" alt="Arch package"></a>
-  <a href="https://github.com/QuakeString/katna/releases"><img src="https://img.shields.io/github/downloads/QuakeString/katna/total?label=downloads" alt="Downloads"></a>
+  <a href="https://github.com/QuakeString/katna_mail/actions/workflows/ci.yml"><img src="https://github.com/QuakeString/katna_mail/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/QuakeString/katna_mail/releases/tag/arch-latest"><img src="https://github.com/QuakeString/katna_mail/actions/workflows/arch-package.yml/badge.svg" alt="Arch package"></a>
+  <a href="https://github.com/QuakeString/katna_mail/releases"><img src="https://img.shields.io/github/downloads/QuakeString/katna_mail/total?label=downloads" alt="Downloads"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License: GPL-3.0-or-later"></a>
 </p>
 
@@ -156,14 +156,14 @@ See the [implementation plan](docs/IMPLEMENTATION_PLAN.md).
 
 ## Install
 
-Every beta is on the [releases page](https://github.com/QuakeString/katna/releases),
-and [`beta-latest`](https://github.com/QuakeString/katna/releases/tag/beta-latest)
+Every beta is on the [releases page](https://github.com/QuakeString/katna_mail/releases),
+and [`beta-latest`](https://github.com/QuakeString/katna_mail/releases/tag/beta-latest)
 always holds the newest one, for x86_64:
 
 - **Windows 10 and 11:** `KatnaSetup.exe`. It is not signed yet, so
   SmartScreen asks first: More info, then Run anyway.
 - **Arch Linux:** the pacman repository below.
-- **Fedora:** `sudo dnf install https://github.com/QuakeString/katna/releases/download/beta-latest/katna-x86_64.rpm`
+- **Fedora:** `sudo dnf install https://github.com/QuakeString/katna_mail/releases/download/beta-latest/katna-x86_64.rpm`
 - **Ubuntu 22.04+ and Debian 12+:** download `katna_amd64.deb`, then
   `sudo apt install ./katna_amd64.deb`
 - **AppImage, Snap, Flatpak, a tarball for any other Linux, and Nix:** see
@@ -180,7 +180,7 @@ Add the beta repository to `/etc/pacman.conf`:
 ```ini
 [katna]
 SigLevel = Optional TrustAll
-Server = https://github.com/QuakeString/katna/releases/download/beta-latest
+Server = https://github.com/QuakeString/katna_mail/releases/download/beta-latest
 ```
 
 Then install:
@@ -203,8 +203,8 @@ including building the package yourself.
 Every change to `main` is also built at once, for testing; things may
 break. Use `arch-latest` instead of `beta-latest` in the Arch repository
 above, or take the files from
-[`windows-latest`](https://github.com/QuakeString/katna/releases/tag/windows-latest)
-and [`linux-latest`](https://github.com/QuakeString/katna/releases/tag/linux-latest).
+[`windows-latest`](https://github.com/QuakeString/katna_mail/releases/tag/windows-latest)
+and [`linux-latest`](https://github.com/QuakeString/katna_mail/releases/tag/linux-latest).
 
 ## Build from source
 
@@ -286,8 +286,8 @@ it going.
   <a href="https://buymeacoffee.com/quakestring"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="50" alt="Buy me a coffee"></a>
 </p>
 
-- ⭐ Star [the repository](https://github.com/QuakeString/katna) and
-  [report issues](https://github.com/QuakeString/katna/issues).
+- ⭐ Star [the repository](https://github.com/QuakeString/katna_mail) and
+  [report issues](https://github.com/QuakeString/katna_mail/issues).
 - Follow the author, Mozammel:
   [GitHub](https://github.com/QuakeString) ·
   [X](https://x.com/QuakeString) ·

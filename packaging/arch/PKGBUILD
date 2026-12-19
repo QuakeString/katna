@@ -11,7 +11,7 @@ pkgver=0.0.0.r0.g0000000
 pkgrel=1
 pkgdesc='Katna Mail and the Katna background sync service'
 arch=('x86_64' 'aarch64')
-url='https://github.com/QuakeString/katna'
+url='https://github.com/QuakeString/katna_mail'
 license=('GPL-3.0-or-later')
 # Linked: libxcb, libxkbcommon(-x11), glibc, gcc-libs; fontconfig and
 # freetype2 when found at build time. Loaded at runtime: libwayland-client,

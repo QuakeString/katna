@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 # files are read.
 xgettext --from-code=UTF-8 --language=JavaScript --add-comments=Translators \
   --keyword= --keyword=i18nd:2 --keyword=i18ndc:2c,3 \
-  --package-name=katna-clock --msgid-bugs-address=https://github.com/QuakeString/katna/issues \
+  --package-name=katna-clock --msgid-bugs-address=https://github.com/QuakeString/katna_mail/issues \
   --omit-header --sort-by-file \
   -o po/plasma.pot plasma-clock/package/contents/ui/Katna*.qml
 # GNOME: gettext as _() and pgettext(context, …).

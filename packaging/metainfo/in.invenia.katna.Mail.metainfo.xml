@@ -47,9 +47,9 @@
     <keyword>contacts</keyword>
   </keywords>
 
-  <url type="homepage">https://github.com/QuakeString/katna</url>
-  <url type="bugtracker">https://github.com/QuakeString/katna/issues</url>
-  <url type="vcs-browser">https://github.com/QuakeString/katna</url>
+  <url type="homepage">https://github.com/QuakeString/katna_mail</url>
+  <url type="bugtracker">https://github.com/QuakeString/katna_mail/issues</url>
+  <url type="vcs-browser">https://github.com/QuakeString/katna_mail</url>
   <url type="donation">https://buymeacoffee.com/quakestring</url>
 
   <provides>
@@ -76,15 +76,15 @@
   <screenshots>
     <screenshot type="default">
       <caption>Your inbox, with Gmail-style category tabs</caption>
-      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/QuakeString/katna/main/docs/screenshots/appstream/inbox.png</image>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/QuakeString/katna_mail/main/docs/screenshots/appstream/inbox.png</image>
     </screenshot>
     <screenshot>
       <caption>A message open beside the list</caption>
-      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/QuakeString/katna/main/docs/screenshots/appstream/conversation.png</image>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/QuakeString/katna_mail/main/docs/screenshots/appstream/conversation.png</image>
     </screenshot>
     <screenshot>
       <caption>The inbox in the dark theme</caption>
-      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/QuakeString/katna/main/docs/screenshots/appstream/dark.png</image>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/QuakeString/katna_mail/main/docs/screenshots/appstream/dark.png</image>
     </screenshot>
   </screenshots>
 
