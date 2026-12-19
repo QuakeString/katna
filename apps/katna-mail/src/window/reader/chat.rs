@@ -32,7 +32,7 @@ use katna_ui::{px, unpx};
 
 use super::super::attachments::{Thumb, kind_badge};
 use super::super::compose::Kind;
-use super::super::contact::{other_signer, person_name};
+use super::super::contact::{ToCopy, other_signer, person_name};
 use super::super::context_menu::Rows;
 use super::super::select::Pieces;
 use super::super::{MailWindow, Menu, rich};
@@ -1076,10 +1076,14 @@ impl MailWindow {
         let key = reader.key;
         let members = self.chat_members();
         let reduce = cx.reduce_motion();
+        let menu_shut = self.open_context_menu_ref().is_none();
         let rows = members.into_iter().enumerate().map(|(ix, m)| {
             let email = m.email.to_lowercase();
+            let group = SharedString::from(format!("chat-member-{ix}"));
+            let (menu_name, menu_email) = (m.name.clone(), m.email.clone());
             let row = div()
                 .id(("chat-member", ix))
+                .group(group.clone())
                 .relative()
                 .flex()
                 .flex_row()
@@ -1090,7 +1094,8 @@ impl MailWindow {
                 .rounded(px(10.0))
                 .cursor_pointer()
                 .child(crate::widgets::hover_fade("hover-glow", Some(10.0), th))
-                .tip(tr!("chat-show-card"), th)
+                // Never over the right-click menu.
+                .when(menu_shut, |d| d.tip(tr!("chat-show-card"), th))
                 .on_hover({
                     let email = email.clone();
                     cx.listener(move |this, hovered: &bool, _, cx| {
@@ -1099,11 +1104,29 @@ impl MailWindow {
                         }
                     })
                 })
-                .on_click(cx.listener(move |this, e: &gpui::ClickEvent, _, cx| {
-                    this.close_chat_people(cx);
-                    let at = this.person_at(("chat-member", ix), e.position());
-                    this.show_contact_of(key, &email, at, cx);
-                }))
+                .on_click({
+                    let email = email.clone();
+                    cx.listener(move |this, e: &gpui::ClickEvent, _, cx| {
+                        this.close_chat_people(cx);
+                        let at = this.person_at(("chat-member", ix), e.position());
+                        this.show_contact_of(key, &email, at, cx);
+                    })
+                })
+                // Copy their address, or open their card or a new mail.
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(move |this, e: &MouseDownEvent, _, cx| {
+                        cx.stop_propagation();
+                        this.open_person_menu(
+                            key,
+                            ix,
+                            menu_name.clone(),
+                            menu_email.clone(),
+                            e.position,
+                            cx,
+                        );
+                    }),
+                )
                 .child(self.person_spot(("chat-member", ix)))
                 .child(self.person_avatar(&m.name, &m.email, 30.0))
                 .child(
@@ -1140,12 +1163,33 @@ impl MailWindow {
                                     )
                                 }),
                         )
+                        // A long address is cut short; the button beside
+                        // it copies all of it.
                         .child(
                             div()
-                                .truncate()
-                                .text_size(px(12.5))
-                                .text_color(rgba(th.text_dim))
-                                .child(m.email.clone()),
+                                .flex()
+                                .flex_row()
+                                .items_center()
+                                .gap(px(katna_ui::tokens::space::S1))
+                                .child(
+                                    div()
+                                        .min_w_0()
+                                        .truncate()
+                                        .text_size(px(12.5))
+                                        .text_color(rgba(th.text_dim))
+                                        .child(m.email.clone()),
+                                )
+                                .child(self.hover_copy(
+                                    ("chat-member-copy", ix),
+                                    group,
+                                    ToCopy {
+                                        text: m.email.clone(),
+                                        tip: tr!("contact-copy-address"),
+                                        note: tr!("contact-address-copied"),
+                                    },
+                                    th,
+                                    cx,
+                                )),
                         ),
                 )
                 .child(
@@ -2226,6 +2270,77 @@ impl MailWindow {
     /// The right-click menu of a bubble: reply to all, reply to its sender
     /// only, forward, pin it (or its `file`), copy its text, translate it,
     /// show the conversation as mail.
+    /// The right-click menu of someone in the chat's list of people:
+    /// copy their address, with or without their name, then open their
+    /// card or a new mail to them.
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::window) fn person_menu_rows(
+        &self,
+        key: crate::data::EntryKey,
+        ix: usize,
+        at: gpui::Point<gpui::Pixels>,
+        name: &str,
+        email: &str,
+        rh: f32,
+        th: &Theme,
+        cx: &mut Context<Self>,
+    ) -> Rows {
+        let mut rows = Rows::new(rh);
+        let item = |key: &'static str, icon: &str, label: String| {
+            self.context_item(key, icon, label, rh, th, cx)
+        };
+        let copy = |text: String| {
+            cx.listener(move |this: &mut Self, _: &gpui::ClickEvent, _, cx| {
+                this.close_context_menu(cx);
+                cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+                this.show_snackbar(tr!("contact-address-copied"), None, cx);
+            })
+        };
+        rows.item(
+            item("person-copy-address", "copy", tr!("contact-copy-address"))
+                .on_click(copy(email.to_owned())),
+        );
+        let named = !name.is_empty() && !name.eq_ignore_ascii_case(email);
+        if named {
+            rows.item(
+                item(
+                    "person-copy-name-address",
+                    "copy",
+                    tr!("contact-copy-name-address"),
+                )
+                .on_click(copy(name_and_address(name, email))),
+            );
+        }
+        rows.rule(th);
+        let lower = email.to_lowercase();
+        rows.item(
+            item("person-show-card", "contacts", tr!("chat-show-card")).on_click(cx.listener(
+                move |this, _, _, cx| {
+                    this.close_context_menu(cx);
+                    // The card comes from their line, as after a click on it.
+                    let from = this.person_at(("chat-member", ix), at);
+                    this.close_chat_people(cx);
+                    this.show_contact_of(key, &lower, from, cx);
+                },
+            )),
+        );
+        let to = email.to_owned();
+        rows.item(
+            item("person-send-email", "mail", tr!("contact-email")).on_click(cx.listener(
+                move |this, _, window, cx| {
+                    this.close_context_menu(cx);
+                    this.close_chat_people(cx);
+                    let mail = crate::mailto::Mailto {
+                        to: vec![to.clone()],
+                        ..Default::default()
+                    };
+                    this.open_mailto(mail, window, cx);
+                },
+            )),
+        );
+        rows
+    }
+
     pub(in crate::window) fn bubble_menu_rows(
         &self,
         id: MessageId,
@@ -2435,6 +2550,18 @@ fn day_label(date: jiff::civil::DateTime, today: Option<jiff::civil::Date>) -> S
     }
 }
 
+/// `Name <address>` to paste in a mail's To: the name in quotes when it
+/// holds a sign that would split it.
+fn name_and_address(name: &str, email: &str) -> String {
+    let name = name.trim();
+    if name.chars().any(|c| ",;:<>\"@()[]\\".contains(c)) {
+        let quoted = name.replace('\\', "\\\\").replace('"', "\\\"");
+        format!("\"{quoted}\" <{email}>")
+    } else {
+        format!("{name} <{email}>")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2486,6 +2613,18 @@ mod tests {
         assert_eq!(
             day_label(at(today.yesterday().unwrap()), Some(today)),
             tr!("chat-yesterday")
+        );
+    }
+
+    #[test]
+    fn name_and_address_quotes_only_when_needed() {
+        assert_eq!(
+            name_and_address("Nayna Chakraborty", "nayna@example.com"),
+            "Nayna Chakraborty <nayna@example.com>"
+        );
+        assert_eq!(
+            name_and_address("Das, Subhrajit", "s@example.com"),
+            "\"Das, Subhrajit\" <s@example.com>"
         );
     }
 }

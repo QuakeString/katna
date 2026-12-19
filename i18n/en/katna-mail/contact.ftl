@@ -41,6 +41,12 @@ contact-phone-fax = Fax
 contact-phone-whatsapp = WhatsApp
 contact-copy-number = Copy number
 contact-number-copied = Number copied
+# The small button beside their address, shown on hover; also on the
+# right-click menu of the people in a chat.
+contact-copy-address = Copy address
+contact-address-copied = Address copied
+# On the right-click menu of the people in a chat: "Nayna <nayna@example.com>".
+contact-copy-name-address = Copy name and address
 # Their time now, from the time zone their mail is dated in: "9:41 PM
 # their time (UTC+5:30)".
 contact-local-time = { $time } their time ({ $offset })

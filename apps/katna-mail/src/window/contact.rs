@@ -19,15 +19,16 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    Animation, AnimationExt, AnyElement, Bounds, ClipboardItem, Context, FontWeight, Pixels,
-    ScrollHandle, SharedString, Window, canvas, div, ease_out_quint, prelude::*, rgba,
+    Animation, AnimationExt, AnyElement, Bounds, ClipboardItem, Context, Div, ElementId,
+    FontWeight, MouseButton, Pixels, ScrollHandle, SharedString, Stateful, Window, canvas, div,
+    ease_out_quint, prelude::*, rgba,
 };
 use katna_dav::Occurrence;
 use katna_i18n::tr;
 use katna_render::signature;
 use katna_store::{ContactConversation, ContactFile};
 use katna_ui::motion::{self, Spring};
-use katna_ui::tokens::space;
+use katna_ui::tokens::{space, text};
 use katna_ui::{px, unpx};
 
 mod peek;
@@ -55,6 +56,14 @@ const GAP: f32 = 16.0;
 /// alone.
 const KEEP_SPLIT: f32 = 900.0;
 const KEEP_ALONE: f32 = 600.0;
+/// What a [`MailWindow::hover_copy`] button copies, its tip, and what the
+/// note says once copied.
+pub(in crate::window) struct ToCopy {
+    pub text: String,
+    pub tip: String,
+    pub note: String,
+}
+
 /// A profile is read again when shown this long after it was read.
 const STALE: Duration = Duration::from_secs(60);
 /// Profiles kept; more empties the cache.
@@ -748,7 +757,24 @@ impl MailWindow {
         // All of the card's text can be selected and copied, as the
         // conversation's can.
         let mut pieces = self.text.pieces(CONTACT_PART, th);
+        // A long address is cut short: a button that shows on hover, and
+        // Copy address on the right-click menu, copy all of it.
+        let copy_address = |this: &Self, cx: &mut Context<Self>| {
+            this.hover_copy(
+                "contact-copy-address",
+                SharedString::new_static("contact-header"),
+                ToCopy {
+                    text: email.to_owned(),
+                    tip: tr!("contact-copy-address"),
+                    note: tr!("contact-address-copied"),
+                },
+                th,
+                cx,
+            )
+        };
+        let right_address: SharedString = email.to_owned().into();
         let header = div()
+            .group("contact-header")
             .flex()
             .flex_row()
             .items_center()
@@ -758,6 +784,14 @@ impl MailWindow {
             .child(self.person_avatar(&shown_name, email, PICTURE))
             .child(
                 div()
+                    .id("contact-name-address")
+                    // The text's right-click menu offers Copy address.
+                    .on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(move |this, _, _, _| {
+                            this.text.menu_address = Some(right_address.clone());
+                        }),
+                    )
                     .flex_1()
                     .min_w_0()
                     .flex()
@@ -779,16 +813,27 @@ impl MailWindow {
                                     .text_color(rgba(th.text)),
                             )
                             // Their mail is muted (§15.1.1).
-                            .children(muted.then(|| self.muted_mark(email, 16.0, th)).flatten()),
+                            .children(muted.then(|| self.muted_mark(email, 16.0, th)).flatten())
+                            // With no name, the address is the first line.
+                            .when(name.is_none(), |d| d.child(copy_address(self, cx))),
                     )
                     .when(name.is_some(), |d| {
                         d.child(
-                            pieces
-                                .words(email.to_owned())
-                                .text_size(px(13.0))
-                                .line_height(px(18.0))
-                                .text_color(rgba(th.text_dim))
-                                .truncate(),
+                            div()
+                                .flex()
+                                .flex_row()
+                                .items_center()
+                                .gap(px(space::S1))
+                                .child(
+                                    pieces
+                                        .words(email.to_owned())
+                                        .min_w_0()
+                                        .text_size(px(text::SMALL))
+                                        .line_height(px(18.0))
+                                        .text_color(rgba(th.text_dim))
+                                        .truncate(),
+                                )
+                                .child(copy_address(self, cx)),
                         )
                     }),
             );
@@ -1478,28 +1523,55 @@ impl MailWindow {
                     .text_color(rgba(th.text_dim))
                     .child(kind)
             }))
-            .child(
-                div()
-                    .id(("contact-copy-number", ix))
-                    .flex_none()
-                    .size(px(24.0))
-                    .my(px(-2.0))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded_full()
-                    .cursor_pointer()
-                    .opacity(0.0)
-                    .group_hover(group, |s| s.opacity(1.0))
-                    .hover(|s| s.bg(rgba(th.hover)))
-                    .tip(tr!("contact-copy-number"), th)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
-                        this.show_snackbar(tr!("contact-number-copied"), None, cx);
-                    }))
-                    .child(icon("copy", th.text_dim, 16.0)),
-            )
+            .child(self.hover_copy(
+                ("contact-copy-number", ix),
+                group,
+                ToCopy {
+                    text: copied,
+                    tip: tr!("contact-copy-number"),
+                    note: tr!("contact-number-copied"),
+                },
+                th,
+                cx,
+            ))
             .into_any_element()
+    }
+
+    /// A small round copy button that shows only while the pointer is on
+    /// `group`: a phone number's, or an address's in the card and in the
+    /// chat's list of people.
+    pub(in crate::window) fn hover_copy(
+        &self,
+        id: impl Into<ElementId>,
+        group: SharedString,
+        copy: ToCopy,
+        th: &Theme,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let ToCopy { text, tip, note } = copy;
+        div()
+            .id(id)
+            .flex_none()
+            .size(px(space::S6))
+            // As tall as a line of text, so it never pushes lines apart.
+            .my(px(-space::S2))
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded_full()
+            .cursor_pointer()
+            .opacity(0.0)
+            .group_hover(group, |s| s.opacity(1.0))
+            .hover(|s| s.bg(rgba(th.hover)))
+            .tip(tip, th)
+            // A press here is not one on the row it sits in.
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .on_click(cx.listener(move |this, _, _, cx| {
+                cx.stop_propagation();
+                cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+                this.show_snackbar(note.clone(), None, cx);
+            }))
+            .child(icon("copy", th.text_dim, 16.0))
     }
 
     /// How much mail was exchanged, and when.

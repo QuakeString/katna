@@ -112,6 +112,14 @@ enum MenuFor {
     Bubble(katna_store::MessageId, Option<usize>),
     /// Inbox tab `ix` over the mail list.
     Tab(usize),
+    /// Someone in the chat's list of people, in conversation `key`.
+    Person {
+        key: EntryKey,
+        /// Their line in the list.
+        ix: usize,
+        name: String,
+        email: String,
+    },
 }
 
 impl ContextMenu {
@@ -136,7 +144,8 @@ impl ContextMenu {
             | MenuFor::DefaultSignature { .. }
             | MenuFor::Sound(_)
             | MenuFor::Bubble(..)
-            | MenuFor::Tab(_) => None,
+            | MenuFor::Tab(_)
+            | MenuFor::Person { .. } => None,
         }
     }
 }
@@ -318,6 +327,29 @@ impl MailWindow {
         cx.notify();
     }
 
+    /// Opens the menu of someone in the chat's list of people.
+    pub(super) fn open_person_menu(
+        &mut self,
+        key: EntryKey,
+        ix: usize,
+        name: String,
+        email: String,
+        at: Point<Pixels>,
+        cx: &mut Context<Self>,
+    ) {
+        self.menu = None;
+        self.context_menu = Some(ContextMenu::new(
+            MenuFor::Person {
+                key,
+                ix,
+                name,
+                email,
+            },
+            at,
+        ));
+        cx.notify();
+    }
+
     /// Closes the menu; returns the Calendar thing it was for and where
     /// it opened.
     pub(super) fn take_calendar_target(&mut self) -> Option<(CalTarget, Point<Pixels>)> {
@@ -330,7 +362,8 @@ impl MailWindow {
             | MenuFor::DefaultSignature { .. }
             | MenuFor::Sound(_)
             | MenuFor::Bubble(..)
-            | MenuFor::Tab(_) => None,
+            | MenuFor::Tab(_)
+            | MenuFor::Person { .. } => None,
         }
     }
 
@@ -682,6 +715,7 @@ impl MailWindow {
                 file.map_or(-1, |f| f as i64)
             ),
             MenuFor::Tab(ix) => format!("context-menu-tab-{ix}"),
+            MenuFor::Person { email, .. } => format!("context-menu-person-{email}"),
         };
         let key = match (menu.open, drills) {
             (Some(sub), true) => format!("{base}-{sub:?}"),
@@ -742,6 +776,10 @@ impl MailWindow {
         th: &Theme,
         cx: &mut Context<Self>,
     ) -> (Rows, Vec<(Sub, f32)>) {
+        let at = self
+            .context_menu
+            .as_ref()
+            .map_or_else(Point::default, |m| m.at);
         match self.context_menu.as_ref().map(|m| &m.what) {
             Some(MenuFor::Mail { row, .. }) => self.mail_menu_rows(row, rh, th, cx),
             Some(MenuFor::Calendar(target)) => self.calendar_menu_rows(target, rh, th, cx),
@@ -756,6 +794,15 @@ impl MailWindow {
                 (self.bubble_menu_rows(*id, *file, rh, th, cx), Vec::new())
             }
             Some(MenuFor::Tab(ix)) => (self.tab_menu_rows(*ix, rh, th, cx), Vec::new()),
+            Some(MenuFor::Person {
+                key,
+                ix,
+                name,
+                email,
+            }) => (
+                self.person_menu_rows(*key, *ix, at, name, email, rh, th, cx),
+                Vec::new(),
+            ),
             None => (Rows::new(rh), Vec::new()),
         }
     }
@@ -1085,7 +1132,8 @@ impl MailWindow {
                 | MenuFor::DefaultSignature { .. }
                 | MenuFor::Sound(_)
                 | MenuFor::Bubble(..)
-                | MenuFor::Tab(_),
+                | MenuFor::Tab(_)
+                | MenuFor::Person { .. },
             )
             | None => None,
         };
